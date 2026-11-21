@@ -5,6 +5,7 @@
 #include <arcstd/lua/embedded_script.hpp>
 #include <arcstd/lua/lua_engine.hpp>
 #include <arcstd/lua/script_table.hpp>
+#include <arcstd/util/exception.hpp>
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -303,6 +304,11 @@ TEST_CASE("lua_engine_imports_scripts_into_its_folder", "[lua]")
   CHECK(engine.import_scripts({source / "c.lua"}) == 1);
   test_utils::load_scripts(engine);
   CHECK(reports(engine) == std::vector<std::string>{"second (a)"});
+
+  // A folder of its name is not replaced
+  std::filesystem::create_directories(engine.settings().folder / "d.lua");
+  test_utils::write_file(source / "d.lua", report("d", "'ran'"));
+  CHECK(engine.import_scripts({source / "d.lua"}) == 0);
 }
 
 TEST_CASE("lua_engine_loads_the_scripts_anew", "[lua]")
@@ -375,6 +381,30 @@ TEST_CASE("lua_engine_creates_a_missing_folder", "[lua]")
   // Empty, for the user to put scripts into
   CHECK(std::filesystem::is_empty(folder.path() / "scripts"));
   CHECK(user_names(engine, folder).empty());
+}
+
+TEST_CASE("lua_engine_loads_no_user_scripts_without_its_folder", "[lua]")
+{
+  const auto folder =
+    test_utils::temp_folder{"lua_engine_loads_no_user_scripts_without_its_folder"};
+  // A file where the folder belongs
+  test_utils::write_file(folder.path() / "scripts", report("a", "'ran'"));
+  auto engine = lua_engine{test_utils::make_script_settings(folder.path(), true), bundled};
+  test_utils::load_scripts(engine);
+  CHECK(user_names(engine, folder).empty());
+  CHECK(std::filesystem::is_regular_file(folder.path() / "scripts"));
+}
+
+TEST_CASE("lua_engine_ends_loading_when_the_bundled_scripts_fail", "[lua]")
+{
+  const auto folder =
+    test_utils::temp_folder{"lua_engine_ends_loading_when_the_bundled_scripts_fail"};
+  const auto failing = [] -> std::span<const embedded_script>
+  { throw util::exception{"no bundled scripts"}; };
+  auto engine = lua_engine{test_utils::make_script_settings(folder.path(), true), failing};
+  // Those waiting learn that loading is over
+  test_utils::load_scripts(engine);
+  CHECK(engine.scripts().empty());
 }
 
 TEST_CASE("lua_engine_loads_the_bundled_scripts", "[lua]")
@@ -520,6 +550,8 @@ TEST_CASE("lua_engine_runs_a_function", "[lua]")
           if case == "unknown key" then input.other = "x" end
           if case == "number in list" then input.list = {"a", 1} end
           if case == "number as key" then input.scores = {2} end
+          if case == "text as scores" then input.scores = "x" end
+          if case == "no table" then return 1 end
           input.text = "echo " .. case
           input.ratio = input.ratio * 2
           input.flag = not input.flag
@@ -559,6 +591,8 @@ TEST_CASE("lua_engine_runs_a_function", "[lua]")
   CHECK_FALSE(run("unknown key"));
   CHECK_FALSE(run("number in list"));
   CHECK_FALSE(run("number as key"));
+  CHECK_FALSE(run("text as scores"));
+  CHECK_FALSE(run("no table"));
   CHECK_FALSE(run("broken"));
   // A missing script or function
   CHECK_FALSE(engine.run<echo_manifest>("Missing", input("john3")));

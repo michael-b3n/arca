@@ -30,6 +30,13 @@ TEST_CASE("web_fetcher_fetches_web_pages", "[web]")
   );
 }
 
+TEST_CASE("web_fetcher_fetches_without_scripts", "[web]")
+{
+  const auto folder = test_utils::temp_folder{"web_fetcher_fetches_without_scripts"};
+  const auto web = web_fetcher{test_utils::make_script_settings(folder.path()), nullptr};
+  CHECK(web.fetch("not a url") == std::unexpected{std::string{"invalid_url"}});
+}
+
 TEST_CASE("web_fetcher_keeps_the_retry_pause_in_its_range", "[web]")
 {
   using namespace std::chrono_literals;

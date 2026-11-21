@@ -112,4 +112,20 @@ TEST_CASE("cache_database_of_a_broken_file_holds_nothing", "[cache]")
   CHECK(test_utils::read_file(file) == content);
 }
 
+TEST_CASE("cache_database_of_a_folder_holds_nothing", "[cache]")
+{
+  const auto folder = test_utils::temp_folder{"cache_database_of_a_folder_holds_nothing"};
+  // Opening fails, unlike a file that is no database
+  auto cache = cache_database{folder.path()};
+  CHECK_FALSE(cache.get("a"));
+  cache.set("a", "1");
+  cache.set_all({
+    {"b", "2"}
+  });
+  cache.clear();
+  CHECK_FALSE(cache.get("a"));
+  CHECK_FALSE(cache.get("b"));
+  CHECK(std::filesystem::is_empty(folder.path()));
+}
+
 } // namespace arcstd::cache
