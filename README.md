@@ -38,8 +38,8 @@ e.g. `setting_store::validator_type<T>`. An application calls `execution::shutdo
 last, once its objects that launch work are gone.
 
 Only the Boost headers and magic_enum reach the public headers, the other third party libraries
-stay private. Private headers lie beside the public ones, are listed in `arcstd/CMakeLists.txt`
-and refuse to be included by a project.
+stay private. Private headers lie beside the public ones and refuse to be included by a project:
+their guard on `ARCSTD_INTERNAL` alone keeps them out of the installed headers.
 
 The other targets, not installed, only with `add_subdirectory`:
 
