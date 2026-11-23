@@ -1,33 +1,14 @@
 #include "arcstd/execution/scope.hpp"
 #include "arcstd/execution/execution.hpp"
 #include "arcstd/execution/launch.hpp"
+#include "arcstd/execution/thread_pool_spawn.hpp"
 #include "arcstd/util/exception.hpp"
 #include "arcstd/util/log.hpp"
 
-#include <exception>
 #include <utility>
 
 namespace arcstd::execution
 {
-namespace
-{
-
-///
-/// Log the error launched work ended with, nobody else is left to receive it.
-///
-auto log_launch_error(const std::exception_ptr& error) noexcept -> void
-{
-  try
-  {
-    std::rethrow_exception(error);
-  }
-  catch(...)
-  {
-    LOG_ERROR("launched work failed: {}", util::exception_report());
-  }
-}
-
-} // namespace
 
 ///
 /// What the scope keeps of the execution library.
@@ -41,11 +22,7 @@ struct scope::impl final
 ///
 auto launch(std::move_only_function<void()> work, scope& scope) -> void
 {
-  ex::spawn(
-    ex::schedule(ex::get_parallel_scheduler()) | ex::then(std::move(work)) |
-      ex::upon_error(&log_launch_error),
-    scope.impl_->scope.get_token()
-  );
+  spawn_on_thread_pool(std::move(work), scope.impl_->scope.get_token());
 }
 
 ///

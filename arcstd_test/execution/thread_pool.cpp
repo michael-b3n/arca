@@ -5,6 +5,8 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <atomic>
+#include <chrono>
+#include <thread>
 
 namespace arcstd::execution
 {
@@ -33,10 +35,32 @@ TEST_CASE("thread_pool_starts_anew_after_its_shutdown", "[execution]")
   shutdown_thread_pool();
 }
 
-TEST_CASE("thread_pool_is_kept_while_it_runs_work", "[execution]")
+TEST_CASE("thread_pool_waits_for_its_work_on_shutdown", "[execution]")
 {
+  using namespace std::chrono_literals;
   auto started = std::atomic_bool{false};
-  auto released = std::atomic_bool{false};
+  auto done = std::atomic_bool{false};
+  auto work = scope{};
+  launch(
+    [&]
+    {
+      started = true;
+      started.notify_all();
+      std::this_thread::sleep_for(50ms);
+      done = true;
+    },
+    work
+  );
+  started.wait(false);
+  shutdown_thread_pool();
+  CHECK(done);
+}
+
+TEST_CASE("thread_pool_runs_work_launched_during_its_shutdown", "[execution]")
+{
+  using namespace std::chrono_literals;
+  auto started = std::atomic_bool{false};
+  auto ran = std::atomic_bool{false};
   {
     auto work = scope{};
     launch(
@@ -44,16 +68,16 @@ TEST_CASE("thread_pool_is_kept_while_it_runs_work", "[execution]")
       {
         started = true;
         started.notify_all();
-        released.wait(false);
+        std::this_thread::sleep_for(50ms);
+        // On a new pool, the scope waits for it
+        launch([&] { ran = true; }, work);
       },
       work
     );
     started.wait(false);
-    // Kept, else the work would join its own thread
     shutdown_thread_pool();
-    released = true;
-    released.notify_all();
   }
+  CHECK(ran);
   shutdown_thread_pool();
 }
 
