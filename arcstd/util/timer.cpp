@@ -8,7 +8,7 @@ namespace arcstd::util
 ///
 ///
 timer::timer()
-  : time_point_{std::chrono::system_clock::now()}
+  : time_point_{std::chrono::steady_clock::now()}
 {
 }
 
@@ -16,7 +16,7 @@ timer::timer()
 ///
 auto timer::current_duration() const -> std::chrono::milliseconds
 {
-  const auto now = std::chrono::system_clock::now();
+  const auto now = std::chrono::steady_clock::now();
   return std::chrono::duration_cast<std::chrono::milliseconds>(now - time_point_);
 }
 

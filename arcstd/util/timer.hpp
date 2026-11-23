@@ -14,7 +14,7 @@ namespace arcstd::util
 class timer final
 {
   // Variables
-  std::chrono::system_clock::time_point time_point_;
+  std::chrono::steady_clock::time_point time_point_;
 
 public: // Structors
   timer();
