@@ -2,7 +2,6 @@
 
 #include <functional>
 #include <memory>
-#include <mutex>
 
 namespace arcstd::execution
 {
@@ -21,8 +20,6 @@ class scope final
 
   // Variables
   const std::unique_ptr<impl> impl_;
-  mutable std::mutex mtx_;
-  bool stopped_{false};
 
 public: // Structors
   scope();

@@ -34,8 +34,7 @@ core ─┬─ io
 | `arca::arcstd` | all | all libraries above | |
 
 Headers are included as `<arcstd/<area>/...>`. A helper names the types it hands out as aliases,
-e.g. `setting_store::validator_type<T>`. An application calls `execution::shutdown_thread_pool()`
-last, once its objects that launch work are gone.
+e.g. `setting_store::validator_type<T>`.
 
 Only the Boost headers and magic_enum reach the public headers, the other third party libraries
 stay private. Private headers lie beside the public ones and refuse to be included by a project:
@@ -71,8 +70,9 @@ find_package(arca REQUIRED)
 target_link_libraries(app PRIVATE arca::lua)
 ```
 
-The libraries are static and pass the third party libraries they use on to the link of the
-application. By default those are the shared libraries of MSYS2, as is the C++ runtime of MinGW:
+The libraries are static only and belong in the executable: in a DLL the process would hang at its
+end, joining the thread pool after Windows ended its threads. They pass the third party libraries
+they use on to the link of the application. By default those are the shared libraries of MSYS2, as is the C++ runtime of MinGW:
 an application ships their DLLs beside itself. For a single executable, build arca with
 `ARCA_STATIC_DEPENDENCIES=ON` and link the application with `-static`: the third party libraries
 are then their static ones, spdlog header only, and the executable loads DLLs of Windows only. An
