@@ -4,7 +4,7 @@
   #error "private header of arcstd"
 #endif
 
-#include "arcstd/lua/state.hpp"
+#include "arcstd/lua/detail/state.hpp"
 
 #include <memory>
 

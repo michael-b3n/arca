@@ -1,4 +1,4 @@
-#include "arcstd/web/web_request.hpp"
+#include "arcstd/web/detail/web_request.hpp"
 #include "arcstd/util/log.hpp"
 
 #include <boost/url.hpp>

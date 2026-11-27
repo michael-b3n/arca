@@ -1,5 +1,5 @@
 #include "arcstd/setting/setting_store.hpp"
-#include "arcstd/setting/property_tree.hpp"
+#include "arcstd/setting/detail/property_tree.hpp"
 
 #include <algorithm>
 #include <ranges>

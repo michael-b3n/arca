@@ -1,9 +1,9 @@
 #include "test_utils/files.hpp"
 #include "test_utils/temp_folder.hpp"
 
+#include <arcstd/setting/detail/property_tree.hpp>
 #include <arcstd/setting/property.hpp>
 #include <arcstd/setting/property_node.hpp>
-#include <arcstd/setting/property_tree.hpp>
 #include <arcstd/util/exception.hpp>
 
 #include <catch2/catch_test_macros.hpp>

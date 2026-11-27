@@ -4,9 +4,9 @@
   #error "private header of arcstd"
 #endif
 
+#include "arcstd/lua/detail/sol.hpp"
 #include "arcstd/lua/function.hpp"
 #include "arcstd/lua/registration.hpp"
-#include "arcstd/lua/sol.hpp"
 #include "arcstd/util/path.hpp"
 
 #include <atomic>

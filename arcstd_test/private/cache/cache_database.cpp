@@ -1,7 +1,7 @@
 #include "test_utils/files.hpp"
 #include "test_utils/temp_folder.hpp"
 
-#include <arcstd/cache/cache_database.hpp>
+#include <arcstd/cache/detail/cache_database.hpp>
 
 #include <catch2/catch_test_macros.hpp>
 

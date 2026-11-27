@@ -1,5 +1,6 @@
 #pragma once
 
+#include <exception>
 #include <format>
 #include <source_location>
 #include <stacktrace>
@@ -35,6 +36,11 @@ protected: // Variables
 /// location and stack trace
 ///
 [[nodiscard]] auto exception_report() -> std::string;
+
+///
+/// \return the report of \p error, as exception_report() tells the exception being handled
+///
+[[nodiscard]] auto exception_report(const std::exception_ptr& error) -> std::string;
 
 } // namespace arcstd::util
 

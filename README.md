@@ -25,7 +25,7 @@ core ─┬─ io
 
 | Library | Areas | Main components | Third party |
 |---|---|---|---|
-| `arca::core` | `util`, `meta`, `math`, `signal`, `execution`, `system` | `log`, `exception`, `enum`; `signal::adapter`; `execution::launch` and `scope` | spdlog, magic_enum, Boost, beman.execution |
+| `arca::core` | `util`, `meta`, `math`, `signal`, `execution`, `system` | `log`, `exception`, `enum`; `signal::adapter`; `execution::scope` runs work on the thread pool | spdlog, magic_enum, Boost, beman.execution |
 | `arca::io` | `io` | `csv_reader`, `zip_file_reader` | libzip, rapidcsv |
 | `arca::setting` | `setting` | `setting_store` owns the settings and keeps them in the settings file, `setting` and its validators | Boost.PropertyTree |
 | `arca::lua` | `lua` | `lua_engine` runs the bundled and the user scripts, `value` and `value_cast` convert between C++ and Lua | Lua, sol2 |
@@ -37,8 +37,8 @@ Headers are included as `<arcstd/<area>/...>`. A helper names the types it hands
 e.g. `setting_store::validator_type<T>`.
 
 Only the Boost headers and magic_enum reach the public headers, the other third party libraries
-stay private. Private headers lie beside the public ones and refuse to be included by a project:
-their guard on `ARCSTD_INTERNAL` alone keeps them out of the installed headers.
+stay private. Private headers lie in the `detail` folder of their area, are not installed and
+refuse to be included without `ARCSTD_INTERNAL`.
 
 The other targets, not installed, only with `add_subdirectory`:
 
@@ -72,11 +72,12 @@ target_link_libraries(app PRIVATE arca::lua)
 
 The libraries are static only and belong in the executable: in a DLL the process would hang at its
 end, joining the thread pool after Windows ended its threads. They pass the third party libraries
-they use on to the link of the application. By default those are the shared libraries of MSYS2, as is the C++ runtime of MinGW:
-an application ships their DLLs beside itself. For a single executable, build arca with
-`ARCA_STATIC_DEPENDENCIES=ON` and link the application with `-static`: the third party libraries
-are then their static ones, spdlog header only, and the executable loads DLLs of Windows only. An
-installed arca keeps that choice. Qt is the application's: a static ArcQml needs a static Qt.
+they use on to the link of the application. By default those are the shared libraries of MSYS2, as
+is the C++ runtime of MinGW: an application ships their DLLs beside itself. For a single
+executable, build arca with `ARCA_STATIC_DEPENDENCIES=ON` and link the application with `-static`:
+the third party libraries are then their static ones, spdlog header only, and the executable loads
+DLLs of Windows only. An installed arca keeps that choice. Qt is the application's: a static ArcQml
+needs a static Qt.
 
 A static C++ runtime alone (`-static-libgcc -static-libstdc++`) pays only if the application loads
 no other C++ DLL. Qt, spdlog and the like bring the runtime as DLL anyway, and next to them an own

@@ -2,8 +2,8 @@
 
 #include <arcstd/meta/chrono.hpp>
 #include <arcstd/meta/pack.hpp>
+#include <arcstd/setting/detail/property_tree.hpp>
 #include <arcstd/setting/property_node.hpp>
-#include <arcstd/setting/property_tree.hpp>
 #include <arcstd/setting/setting_common.hpp>
 #include <arcstd/setting/setting_validator.hpp>
 #include <arcstd/util/exception.hpp>

@@ -1,5 +1,5 @@
-#include "arcstd/lua/state.hpp"
-#include "arcstd/lua/sol_conversion.hpp"
+#include "arcstd/lua/detail/state.hpp"
+#include "arcstd/lua/detail/sol_conversion.hpp"
 #include "arcstd/util/exception.hpp"
 #include "arcstd/util/log.hpp"
 

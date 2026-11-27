@@ -1,5 +1,8 @@
 #include "arcstd/util/exception.hpp"
 
+#include <exception>
+#include <format>
+#include <string>
 #include <utility>
 
 namespace arcstd::util
@@ -9,14 +12,20 @@ namespace arcstd::util
 ///
 auto exception_report() -> std::string
 {
-  decltype(auto) ex = std::current_exception();
+  return exception_report(std::current_exception());
+}
+
+///
+///
+auto exception_report(const std::exception_ptr& error) -> std::string
+{
   try
   {
-    if(!ex)
+    if(!error)
     {
       throw exception{"exception_report called with no active exception"};
     }
-    std::rethrow_exception(ex);
+    std::rethrow_exception(error);
   }
   catch(const exception& e)
   {

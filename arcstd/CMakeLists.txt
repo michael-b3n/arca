@@ -14,12 +14,9 @@ set(ARCSTD_PRIVATE_LIBRARIES "")
 
 #
 # Define the static library arcstd_<name> of the folders AREAS, linking the arcstd libraries DEPENDS
-# names and the PUBLIC_LIBRARIES. A header that refuses to be included without ARCSTD_INTERNAL,
-# which only the sources of the library and the tests of the internals define, is private: it stays
-# out of the installed headers. Its guard is read when CMake configures, a guard added to or removed
-# from an existing header counts from the next configure. PRIVATE_LIBRARIES are what only the
-# sources and the private headers need: the library passes them on to the link of its users, header
-# only ones stay out of the installed package.
+# names and the PUBLIC_LIBRARIES. The detail folder of an area holds its private headers, they are
+# not installed. PRIVATE_LIBRARIES are what only the sources and the private headers need: they are
+# passed on to the link of the users, header only ones stay out of the installed package.
 #
 function(add_arcstd_library name)
   cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "AREAS;DEPENDS;PUBLIC_LIBRARIES;PRIVATE_LIBRARIES")
@@ -27,17 +24,12 @@ function(add_arcstd_library name)
   set(headers "")
   set(private_headers "")
   foreach(area IN LISTS arg_AREAS)
-    file(GLOB area_sources CONFIGURE_DEPENDS ${area}/*.cpp)
+    file(GLOB area_sources CONFIGURE_DEPENDS ${area}/*.cpp ${area}/detail/*.cpp)
     file(GLOB area_headers CONFIGURE_DEPENDS ${area}/*.hpp)
+    file(GLOB area_private_headers CONFIGURE_DEPENDS ${area}/detail/*.hpp)
     list(APPEND sources ${area_sources})
-    foreach(header IN LISTS area_headers)
-      file(STRINGS ${header} guard REGEX "^#ifndef ARCSTD_INTERNAL" LIMIT_COUNT 1)
-      if(guard)
-        list(APPEND private_headers ${header})
-      else()
-        list(APPEND headers ${header})
-      endif()
-    endforeach()
+    list(APPEND headers ${area_headers})
+    list(APPEND private_headers ${area_private_headers})
   endforeach()
   list(TRANSFORM arg_DEPENDS PREPEND arcstd_ OUTPUT_VARIABLE depends)
 
@@ -93,7 +85,7 @@ add_arcstd_library(lua
 # The Lua scripts of lua/internal set up the state, a new one needs no other change.
 file(GLOB ARCSTD_LUA_INTERNAL CONFIGURE_DEPENDS lua/internal/*.lua)
 configure_embedded_scripts(${CMAKE_CURRENT_BINARY_DIR}/lua/internal_scripts.cpp
-  HEADER arcstd/lua/internal_scripts.hpp
+  HEADER arcstd/lua/detail/internal_scripts.hpp
   NAMESPACE arcstd::lua::internal
   SCRIPTS ${ARCSTD_LUA_INTERNAL}
 )

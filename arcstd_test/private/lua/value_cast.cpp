@@ -1,6 +1,6 @@
+#include <arcstd/lua/detail/sol.hpp>
+#include <arcstd/lua/detail/sol_conversion.hpp>
 #include <arcstd/lua/script_table.hpp>
-#include <arcstd/lua/sol.hpp>
-#include <arcstd/lua/sol_conversion.hpp>
 #include <arcstd/lua/value_cast.hpp>
 
 #include <boost/numeric/conversion/cast.hpp>

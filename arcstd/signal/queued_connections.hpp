@@ -1,6 +1,5 @@
 #pragma once
 
-#include "arcstd/execution/launch.hpp"
 #include "arcstd/execution/scope.hpp"
 #include "arcstd/signal/common.hpp"
 #include "arcstd/signal/connection_store.hpp"
@@ -121,7 +120,7 @@ auto queued_connections::queued(S slot) -> F
     const auto lock = std::scoped_lock{gate->mtx};
     if(!gate->closed)
     {
-      execution::launch(std::move(task), scope_);
+      scope_.launch(std::move(task));
     }
   };
 }

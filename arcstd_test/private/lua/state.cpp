@@ -1,10 +1,10 @@
 #include "test_utils/registrations.hpp"
 
+#include <arcstd/lua/detail/state.hpp>
+#include <arcstd/lua/detail/state_owner.hpp>
 #include <arcstd/lua/function.hpp>
 #include <arcstd/lua/setting_functions.hpp>
-#include <arcstd/lua/state.hpp>
-#include <arcstd/lua/state_owner.hpp>
-#include <arcstd/setting/property_tree.hpp>
+#include <arcstd/setting/detail/property_tree.hpp>
 #include <arcstd/setting/setting.hpp>
 #include <arcstd/util/exception.hpp>
 

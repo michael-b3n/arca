@@ -1,6 +1,6 @@
 #include "arcstd/lua/registration.hpp"
-#include "arcstd/lua/names.hpp"
-#include "arcstd/lua/state.hpp"
+#include "arcstd/lua/detail/names.hpp"
+#include "arcstd/lua/detail/state.hpp"
 #include "arcstd/util/exception.hpp"
 #include "arcstd/util/log.hpp"
 
