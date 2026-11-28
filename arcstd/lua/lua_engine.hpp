@@ -22,21 +22,18 @@
 #include <functional>
 #include <map>
 #include <memory>
-#include <mutex>
 #include <optional>
 #include <set>
 #include <span>
-#include <stop_token>
 #include <string>
 #include <string_view>
-#include <thread>
-#include <type_traits>
 #include <utility>
 #include <vector>
 
 namespace arcstd::lua
 {
 
+class script_loader;
 class state_owner;
 
 ///
@@ -100,31 +97,26 @@ struct lua_engine_signals final
 ///
 class lua_engine final : public signal::adapter<lua_engine_signals>
 {
-  // Typedefs
-  struct script_info final
-  {
-    std::string description;
-    std::set<util::path> functions;
-  };
-  using error_code = signals_type::error_code;
-  using loading_result_type = signals_type::loading_result;
-
   // Constants
   static constexpr auto setting_node = "setting";
 
   // Variables
   const lua_engine_settings settings_;
-  const std::function<std::span<const embedded_script>()> bundled_;
   const std::unique_ptr<state_owner> state_owner_;
-  mutable std::mutex mtx_;
-  std::map<std::string, script_info> scripts_;
-  std::mutex loader_mtx_;
-  std::jthread loader_; // last, it joins before the members it uses are destroyed
+  const std::unique_ptr<script_loader> script_loader_;
 
 public: // Typedefs
-  using bundled_provider_type = std::remove_const_t<decltype(bundled_)>;
-  using script_name_type = decltype(scripts_)::key_type;
-  using scripts_type = decltype(scripts_);
+  ///
+  /// What a loaded script offers: its description and the functions of manifests.
+  ///
+  struct script_info final
+  {
+    std::string description;
+    std::set<util::path> functions;
+  };
+  using scripts_type = std::map<std::string, script_info>;
+  using script_name_type = scripts_type::key_type;
+  using bundled_provider_type = std::function<std::span<const embedded_script>()>;
   using lock_type = script_lock;
   using registration_type = registration;
   using embedded_script_type = embedded_script;
@@ -137,6 +129,9 @@ public: // Structors
   ~lua_engine() noexcept override;
 
 public: // Accessors
+  ///
+  /// \return a reference to the settings of the engine
+  ///
   [[nodiscard]] auto settings() const -> const lua_engine_settings&;
 
   ///
@@ -215,9 +210,6 @@ private: // Implementation
   [[nodiscard]] auto call(
     const script_name_type& script, const util::path& id, const value& input
   ) const -> std::optional<value>;
-  auto load(const std::stop_token& stop_token) -> void;
-  auto load_folder(const std::filesystem::path& folder, const std::stop_token& stop_token) -> void;
-  auto load_script(std::string_view file, std::string_view code) -> void;
 };
 
 ///

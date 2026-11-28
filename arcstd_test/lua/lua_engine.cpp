@@ -344,7 +344,7 @@ TEST_CASE("lua_engine_reloads_after_the_loading_it_stopped", "[lua]")
   auto entered = std::atomic_bool{false};
   auto reloading = std::atomic_bool{false};
   auto released = std::atomic_bool{false};
-  // The loaders answer one after the other, the reload starts once the first one ended
+  // The loadings answer one after the other, the reload starts once the first one ended
   auto answers = std::vector<lua_engine_signals::loading_result>{};
   auto answered = std::atomic_int{0};
   {
@@ -417,7 +417,7 @@ TEST_CASE("lua_engine_tells_the_loading_stopped_once_destroyed", "[lua]")
   engine->load_scripts();
   std::this_thread::sleep_for(std::chrono::milliseconds{100});
   REQUIRE(answered == 0);
-  // The endless script is stopped and the loader joins
+  // The endless script is stopped and the loading thread joins
   const auto destroyed = std::async(std::launch::async, [&] { engine.reset(); });
   REQUIRE(destroyed.wait_for(std::chrono::seconds{5}) == std::future_status::ready);
   // Those waiting learn that the loading stopped
@@ -503,7 +503,7 @@ TEST_CASE("lua_engine_survives_a_failing_slot", "[lua]")
     engine.load_scripts();
     answered.wait(false);
   }
-  // The loader logged the exception, it would have ended the program
+  // The loading thread logged the exception, it would have ended the program
   CHECK(answered);
 }
 
