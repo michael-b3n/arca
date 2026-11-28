@@ -5,6 +5,7 @@
 #include <arcstd/lua/embedded_script.hpp>
 #include <arcstd/lua/lua_engine.hpp>
 #include <arcstd/lua/script_table.hpp>
+#include <arcstd/util/exception.hpp>
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -14,6 +15,7 @@
 #include <cctype>
 #include <chrono>
 #include <cstdint>
+#include <expected>
 #include <filesystem>
 #include <format>
 #include <future>
@@ -30,6 +32,8 @@ namespace arcstd::lua
 {
 namespace
 {
+
+using error_code = lua_engine_signals::error_code;
 
 // Manifest of the tests, its function reports what the script saw while loading
 struct report_manifest final
@@ -303,6 +307,11 @@ TEST_CASE("lua_engine_imports_scripts_into_its_folder", "[lua]")
   CHECK(engine.import_scripts({source / "c.lua"}) == 1);
   test_utils::load_scripts(engine);
   CHECK(reports(engine) == std::vector<std::string>{"second (a)"});
+
+  // A folder of its name is not replaced
+  std::filesystem::create_directories(engine.settings().folder / "d.lua");
+  test_utils::write_file(source / "d.lua", report("d", "'ran'"));
+  CHECK(engine.import_scripts({source / "d.lua"}) == 0);
 }
 
 TEST_CASE("lua_engine_loads_the_scripts_anew", "[lua]")
@@ -323,9 +332,71 @@ TEST_CASE("lua_engine_loads_the_scripts_anew", "[lua]")
   CHECK(reports(engine) == std::vector<std::string>{"second (a)"});
 }
 
-TEST_CASE("lua_engine_ends_loading_once_destroyed", "[lua]")
+TEST_CASE("lua_engine_reloads_after_the_loading_it_stopped", "[lua]")
 {
-  const auto folder = test_utils::temp_folder{"lua_engine_ends_loading_once_destroyed"};
+  const auto folder = test_utils::temp_folder{"lua_engine_reloads_after_the_loading_it_stopped"};
+  const auto scripts = folder.path() / "scripts";
+  std::filesystem::create_directories(scripts);
+  // The first loading waits in a.lua until released
+  test_utils::write_file(scripts / "a.lua", "test.wait() " + report("a", "'a'"));
+  test_utils::write_file(scripts / "b.lua", report("b", "'b'"));
+
+  auto entered = std::atomic_bool{false};
+  auto reloading = std::atomic_bool{false};
+  auto released = std::atomic_bool{false};
+  // The loadings answer one after the other, the reload starts once the first one ended
+  auto answers = std::vector<lua_engine_signals::loading_result>{};
+  auto answered = std::atomic_int{0};
+  {
+    auto engine = lua_engine{test_utils::make_script_settings(folder.path(), true), bundled};
+    const auto wait = engine.register_function(
+      "test.wait",
+      [&]
+      {
+        entered = true;
+        entered.notify_all();
+        released.wait(false);
+      }
+    );
+    REQUIRE(wait);
+    const auto connection = engine.connect(
+      &lua_engine_signals::scripts_loaded,
+      [&](const auto& result)
+      {
+        answers.push_back(result);
+        ++answered;
+        answered.notify_all();
+      }
+    );
+    engine.load_scripts();
+    entered.wait(false);
+    // The reload stops the first loading and waits for it, so it runs apart
+    auto reload = std::jthread{[&]
+                               {
+                                 reloading = true;
+                                 reloading.notify_all();
+                                 engine.load_scripts();
+                               }};
+    // Released once the reload runs, the sleep lets it request the stop first
+    reloading.wait(false);
+    std::this_thread::sleep_for(std::chrono::milliseconds{50});
+    released = true;
+    released.notify_all();
+    reload.join();
+    // The first loading answered by now, the reload answers next
+    answered.wait(1);
+    CHECK(reports(engine) == std::vector<std::string>{"a (a)", "b (b)"});
+  }
+  // The stopped loading says so, the reload that all loaded
+  REQUIRE(answers.size() == 2);
+  CHECK(answers.front() == std::unexpected{error_code::stopped});
+  CHECK(answers.back().has_value());
+}
+
+TEST_CASE("lua_engine_tells_the_loading_stopped_once_destroyed", "[lua]")
+{
+  const auto folder =
+    test_utils::temp_folder{"lua_engine_tells_the_loading_stopped_once_destroyed"};
   const auto scripts = folder.path() / "scripts";
   std::filesystem::create_directories(scripts);
   test_utils::write_file(scripts / "a.lua", "while true do end");
@@ -333,15 +404,25 @@ TEST_CASE("lua_engine_ends_loading_once_destroyed", "[lua]")
 
   auto engine =
     std::make_unique<lua_engine>(test_utils::make_script_settings(folder.path(), true), bundled);
-  auto loaded = std::atomic<bool>{false};
-  const auto connection =
-    engine->connect(&lua_engine_signals::scripts_loaded, [&] { loaded = true; });
+  auto answered = std::atomic_int{0};
+  auto stopped = std::atomic_bool{false};
+  const auto connection = engine->connect(
+    &lua_engine_signals::scripts_loaded,
+    [&](const auto& result)
+    {
+      stopped = result == std::unexpected{error_code::stopped};
+      ++answered;
+    }
+  );
   engine->load_scripts();
   std::this_thread::sleep_for(std::chrono::milliseconds{100});
-  REQUIRE_FALSE(loaded);
-  // The endless script is stopped and the loader joins
+  REQUIRE(answered == 0);
+  // The endless script is stopped and the loading thread joins
   const auto destroyed = std::async(std::launch::async, [&] { engine.reset(); });
-  CHECK(destroyed.wait_for(std::chrono::seconds{5}) == std::future_status::ready);
+  REQUIRE(destroyed.wait_for(std::chrono::seconds{5}) == std::future_status::ready);
+  // Those waiting learn that the loading stopped
+  CHECK(answered == 1);
+  CHECK(stopped);
 }
 
 TEST_CASE("lua_engine_loads_no_bytecode", "[lua]")
@@ -375,6 +456,55 @@ TEST_CASE("lua_engine_creates_a_missing_folder", "[lua]")
   // Empty, for the user to put scripts into
   CHECK(std::filesystem::is_empty(folder.path() / "scripts"));
   CHECK(user_names(engine, folder).empty());
+}
+
+TEST_CASE("lua_engine_loads_no_user_scripts_without_its_folder", "[lua]")
+{
+  const auto folder =
+    test_utils::temp_folder{"lua_engine_loads_no_user_scripts_without_its_folder"};
+  // A file where the folder belongs
+  test_utils::write_file(folder.path() / "scripts", report("a", "'ran'"));
+  auto engine = lua_engine{test_utils::make_script_settings(folder.path(), true), bundled};
+  test_utils::load_scripts(engine);
+  CHECK(user_names(engine, folder).empty());
+  CHECK(std::filesystem::is_regular_file(folder.path() / "scripts"));
+}
+
+TEST_CASE("lua_engine_tells_the_loading_failed_when_the_bundled_scripts_fail", "[lua]")
+{
+  const auto folder =
+    test_utils::temp_folder{"lua_engine_tells_the_loading_failed_when_the_bundled_scripts_fail"};
+  const auto failing = [] -> std::span<const embedded_script>
+  { throw util::exception{"no bundled scripts"}; };
+  auto engine = lua_engine{test_utils::make_script_settings(folder.path(), true), failing};
+  // Those waiting learn that the loading failed
+  CHECK(test_utils::load_scripts_result(engine) == std::unexpected{error_code::failed});
+  CHECK(engine.scripts().empty());
+}
+
+TEST_CASE("lua_engine_survives_a_failing_slot", "[lua]")
+{
+  const auto folder = test_utils::temp_folder{"lua_engine_survives_a_failing_slot"};
+  auto answered = std::atomic_bool{false};
+  {
+    auto engine = lua_engine{test_utils::make_script_settings(folder.path()), bundled};
+    const auto answer = engine.connect(
+      &lua_engine_signals::scripts_loaded,
+      [&](const auto&)
+      {
+        answered = true;
+        answered.notify_all();
+      }
+    );
+    const auto failing = engine.connect(
+      &lua_engine_signals::scripts_loaded,
+      [](const auto&) { throw util::exception{"expected by the test"}; }
+    );
+    engine.load_scripts();
+    answered.wait(false);
+  }
+  // The loading thread logged the exception, it would have ended the program
+  CHECK(answered);
 }
 
 TEST_CASE("lua_engine_loads_the_bundled_scripts", "[lua]")
@@ -520,6 +650,8 @@ TEST_CASE("lua_engine_runs_a_function", "[lua]")
           if case == "unknown key" then input.other = "x" end
           if case == "number in list" then input.list = {"a", 1} end
           if case == "number as key" then input.scores = {2} end
+          if case == "text as scores" then input.scores = "x" end
+          if case == "no table" then return 1 end
           input.text = "echo " .. case
           input.ratio = input.ratio * 2
           input.flag = not input.flag
@@ -559,6 +691,8 @@ TEST_CASE("lua_engine_runs_a_function", "[lua]")
   CHECK_FALSE(run("unknown key"));
   CHECK_FALSE(run("number in list"));
   CHECK_FALSE(run("number as key"));
+  CHECK_FALSE(run("text as scores"));
+  CHECK_FALSE(run("no table"));
   CHECK_FALSE(run("broken"));
   // A missing script or function
   CHECK_FALSE(engine.run<echo_manifest>("Missing", input("john3")));

@@ -10,6 +10,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 struct zip;
@@ -37,13 +38,13 @@ class zip_file_reader final
 public: // Typedefs
   enum class compression_method
   {
-    default_method,
     store, // no compression
     deflate,
     bzip2,
     lzma,
     zstd,
     xz,
+    unknown, // a method not listed here, e.g. PPMd
   };
 
   enum class encryption_method
@@ -53,6 +54,7 @@ public: // Typedefs
     aes_128,
     aes_192,
     aes_256,
+    unknown, // a method not listed here, e.g. the strong encryption of PKWARE
   };
 
   ///

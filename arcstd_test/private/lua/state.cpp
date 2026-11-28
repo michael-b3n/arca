@@ -1,10 +1,10 @@
 #include "test_utils/registrations.hpp"
 
+#include <arcstd/lua/detail/state.hpp>
+#include <arcstd/lua/detail/state_owner.hpp>
 #include <arcstd/lua/function.hpp>
 #include <arcstd/lua/setting_functions.hpp>
-#include <arcstd/lua/state.hpp>
-#include <arcstd/lua/state_owner.hpp>
-#include <arcstd/setting/property_tree.hpp>
+#include <arcstd/setting/detail/property_tree.hpp>
 #include <arcstd/setting/setting.hpp>
 #include <arcstd/util/exception.hpp>
 
@@ -157,7 +157,12 @@ TEST_CASE("lua_state_rejects_a_taken_path", "[lua]")
   // Taken, inside or above a registration
   CHECK_FALSE(keep(s.register_function("a.b", to_function([]() { return 2; }))));
   CHECK_FALSE(keep(s.register_function("a.b.c", to_function([]() { return 2; }))));
+  CHECK_FALSE(keep(s.register_function("a.b.c.d", to_function([]() { return 2; }))));
   CHECK_FALSE(keep(s.register_function("a", to_function([]() { return 2; }))));
+  auto functions = function_table{};
+  functions.emplace("c", to_function([] { return 2; }));
+  const auto table = s.register_functions("a.b", std::move(functions));
+  CHECK_FALSE(table);
   // Taken by the helpers
   CHECK_FALSE(keep(s.register_function("util", to_function([]() { return 2; }))));
   CHECK_FALSE(keep(s.register_function("util.split", to_function([]() { return 2; }))));

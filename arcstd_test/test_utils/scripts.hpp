@@ -35,15 +35,28 @@ namespace arcstd::test_utils
 
 ///
 /// Load the scripts of \p engine and wait for scripts_loaded.
+/// \return what scripts_loaded tells
+///
+[[nodiscard]] inline auto load_scripts_result(lua::lua_engine& engine)
+  -> lua::lua_engine_signals::loading_result
+{
+  const auto answer = std::make_shared<std::promise<lua::lua_engine_signals::loading_result>>();
+  auto done = answer->get_future();
+  const auto connection = engine.connect(
+    &lua::lua_engine_signals::scripts_loaded,
+    [answer](const auto& result) { answer->set_value(result); }
+  );
+  engine.load_scripts();
+  REQUIRE(done.wait_for(std::chrono::seconds{10}) == std::future_status::ready);
+  return done.get();
+}
+
+///
+/// Load the scripts of \p engine and wait until all are loaded, the test fails if they are not.
 ///
 inline auto load_scripts(lua::lua_engine& engine) -> void
 {
-  const auto loaded = std::make_shared<std::promise<void>>();
-  const auto done = loaded->get_future();
-  const auto connection =
-    engine.connect(&lua::lua_engine_signals::scripts_loaded, [loaded] { loaded->set_value(); });
-  engine.load_scripts();
-  REQUIRE(done.wait_for(std::chrono::seconds{10}) == std::future_status::ready);
+  REQUIRE(load_scripts_result(engine).has_value());
 }
 
 ///

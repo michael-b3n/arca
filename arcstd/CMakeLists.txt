@@ -14,34 +14,30 @@ set(ARCSTD_PRIVATE_LIBRARIES "")
 
 #
 # Define the static library arcstd_<name> of the folders AREAS, linking the arcstd libraries DEPENDS
-# names and the PUBLIC_LIBRARIES. A header of PRIVATE_HEADERS refuses to be included without
-# ARCSTD_INTERNAL, which only the sources of the library and the tests of the internals define.
-# PRIVATE_LIBRARIES are what only the sources and the private headers need: the library passes them
-# on to the link of its users, header only ones stay out of the installed package.
+# names and the PUBLIC_LIBRARIES. The detail folder of an area holds its private headers, they are
+# not installed. PRIVATE_LIBRARIES are what only the sources and the private headers need: they are
+# passed on to the link of the users, header only ones stay out of the installed package.
 #
 function(add_arcstd_library name)
-  cmake_parse_arguments(PARSE_ARGV 1 arg "" ""
-    "AREAS;PRIVATE_HEADERS;DEPENDS;PUBLIC_LIBRARIES;PRIVATE_LIBRARIES"
-  )
+  cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "AREAS;DEPENDS;PUBLIC_LIBRARIES;PRIVATE_LIBRARIES")
   set(sources "")
   set(headers "")
+  set(private_headers "")
   foreach(area IN LISTS arg_AREAS)
-    file(GLOB area_sources CONFIGURE_DEPENDS ${area}/*.cpp)
+    file(GLOB area_sources CONFIGURE_DEPENDS ${area}/*.cpp ${area}/detail/*.cpp)
     file(GLOB area_headers CONFIGURE_DEPENDS ${area}/*.hpp)
+    file(GLOB area_private_headers CONFIGURE_DEPENDS ${area}/detail/*.hpp)
     list(APPEND sources ${area_sources})
     list(APPEND headers ${area_headers})
+    list(APPEND private_headers ${area_private_headers})
   endforeach()
-  list(TRANSFORM arg_PRIVATE_HEADERS PREPEND ${CMAKE_CURRENT_SOURCE_DIR}/)
-  if(arg_PRIVATE_HEADERS)
-    list(REMOVE_ITEM headers ${arg_PRIVATE_HEADERS})
-  endif()
   list(TRANSFORM arg_DEPENDS PREPEND arcstd_ OUTPUT_VARIABLE depends)
 
   set(target arcstd_${name})
   add_library(${target} STATIC)
   add_library(arca::${name} ALIAS ${target})
   target_sources(${target}
-    PRIVATE ${sources} ${arg_PRIVATE_HEADERS}
+    PRIVATE ${sources} ${private_headers}
     PUBLIC FILE_SET HEADERS BASE_DIRS ${PROJECT_SOURCE_DIR} FILES ${headers}
   )
   target_compile_features(${target} PUBLIC cxx_std_26)
@@ -64,7 +60,6 @@ endfunction()
 # stdc++exp holds std::stacktrace, which util::exception keeps.
 add_arcstd_library(core
   AREAS util meta math signal execution system
-  PRIVATE_HEADERS execution/execution.hpp
   PUBLIC_LIBRARIES Boost::headers magic_enum::magic_enum stdc++exp
   PRIVATE_LIBRARIES
     Boost::filesystem arca_external::spdlog $<BUILD_INTERFACE:beman::execution>
@@ -79,22 +74,18 @@ add_arcstd_library(io
 
 add_arcstd_library(setting
   AREAS setting
-  PRIVATE_HEADERS setting/property_parser.hpp setting/property_tree.hpp
   DEPENDS core
 )
 
 add_arcstd_library(lua
   AREAS lua
-  PRIVATE_HEADERS
-    lua/internal_scripts.hpp lua/names.hpp lua/sol_conversion.hpp lua/sol.hpp lua/state.hpp
-    lua/state_owner.hpp
   DEPENDS setting
   PRIVATE_LIBRARIES arca_external::lua $<BUILD_INTERFACE:sol2::sol2>
 )
 # The Lua scripts of lua/internal set up the state, a new one needs no other change.
 file(GLOB ARCSTD_LUA_INTERNAL CONFIGURE_DEPENDS lua/internal/*.lua)
 configure_embedded_scripts(${CMAKE_CURRENT_BINARY_DIR}/lua/internal_scripts.cpp
-  HEADER arcstd/lua/internal_scripts.hpp
+  HEADER arcstd/lua/detail/internal_scripts.hpp
   NAMESPACE arcstd::lua::internal
   SCRIPTS ${ARCSTD_LUA_INTERNAL}
 )
@@ -102,14 +93,12 @@ target_sources(arcstd_lua PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/lua/internal_scrip
 
 add_arcstd_library(cache
   AREAS cache
-  PRIVATE_HEADERS cache/cache_database.hpp
   DEPENDS lua
   PRIVATE_LIBRARIES arca_external::sqlite
 )
 
 add_arcstd_library(web
   AREAS web
-  PRIVATE_HEADERS web/web_request.hpp
   DEPENDS lua
   PRIVATE_LIBRARIES Boost::url arca_external::curl
 )

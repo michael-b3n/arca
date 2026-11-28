@@ -19,8 +19,6 @@ if(PROJECT_IS_TOP_LEVEL)
     message(FATAL_ERROR "CMAKE_BUILD_TYPE is not set, configure with a preset, e.g. `cmake --preset gcc-release --fresh`")
   endif()
 
-  # The static libraries link into a shared library too.
-  set(CMAKE_POSITION_INDEPENDENT_CODE ON)
   set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
   # The libraries ask for C++26 themselves, without the extensions of GNU.
   set(CMAKE_CXX_EXTENSIONS OFF)

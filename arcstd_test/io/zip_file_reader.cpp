@@ -8,10 +8,12 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <optional>
 #include <ranges>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -31,7 +33,21 @@ constexpr auto archive_bytes = std::to_array<unsigned char>({
 #embed "../res/archive.zip"
 });
 
+// Written by Python's zipfile and libzip's ziptool: the readme text as "bzip2.txt", "lzma.txt",
+// "zstd.txt" and "xz.txt", each of its method, and "ppmd.txt" stored with headers naming PPMd,
+// which libzip can not read
+constexpr auto methods_bytes = std::to_array<unsigned char>({
+#embed "../res/methods.zip"
+});
+
+// Written by libzip's ziptool: the readme text as "pkware.txt", "aes_128.txt", "aes_192.txt" and
+// "aes_256.txt", each of its encryption with the password "secret"
+constexpr auto encrypted_bytes = std::to_array<unsigned char>({
+#embed "../res/encrypted.zip"
+});
+
 constexpr auto readme_text = std::string_view{"hello zip\n"};
+constexpr auto password = std::string_view{"secret"};
 
 ///
 /// \return the test archive
@@ -39,6 +55,31 @@ constexpr auto readme_text = std::string_view{"hello zip\n"};
 [[nodiscard]] auto archive() -> std::span<const std::byte>
 {
   return std::as_bytes(std::span{archive_bytes});
+}
+
+///
+/// \return the test archive of the compression methods
+///
+[[nodiscard]] auto methods_archive() -> std::span<const std::byte>
+{
+  return std::as_bytes(std::span{methods_bytes});
+}
+
+///
+/// \return the test archive of the encryption methods
+///
+[[nodiscard]] auto encrypted_archive() -> std::span<const std::byte>
+{
+  return std::as_bytes(std::span{encrypted_bytes});
+}
+
+///
+/// \return the content of the entry \p name of \p reader as text, empty if it can not be read
+///
+[[nodiscard]] auto text_of(const zip_file_reader& reader, const std::string& name) -> std::string
+{
+  const auto entry = reader.entry(name);
+  return entry ? reader.read_entry_as_string(*entry) : std::string{};
 }
 
 ///
@@ -182,6 +223,69 @@ TEST_CASE("zip_file_reader_reads_the_content_of_an_entry", "[io]")
   CHECK(reader.read_entry({.index = 0}).empty());
 }
 
+TEST_CASE("zip_file_reader_reads_each_compression_method", "[io]")
+{
+  using compression_method = zip_file_reader::compression_method;
+
+  const auto reader = zip_file_reader{methods_archive()};
+  REQUIRE(reader.entry_count() == 5);
+  const auto method_of = [&](const std::string& name)
+  { return reader.entry(name).and_then([](const auto& entry) { return entry.compression; }); };
+  CHECK(method_of("bzip2.txt") == compression_method::bzip2);
+  CHECK(method_of("lzma.txt") == compression_method::lzma);
+  CHECK(method_of("zstd.txt") == compression_method::zstd);
+  CHECK(method_of("xz.txt") == compression_method::xz);
+  for(const auto* const name : {"bzip2.txt", "lzma.txt", "zstd.txt", "xz.txt"})
+  {
+    CHECK(text_of(reader, name) == readme_text);
+  }
+
+  // PPMd, which libzip can not read, is unknown here and its entry stays unread
+  CHECK(method_of("ppmd.txt") == compression_method::unknown);
+  CHECK(text_of(reader, "ppmd.txt").empty());
+}
+
+TEST_CASE("zip_file_reader_reads_each_encryption_method", "[io]")
+{
+  using encryption_method = zip_file_reader::encryption_method;
+
+  const auto reader = zip_file_reader{encrypted_archive(), password};
+  REQUIRE(reader.entry_count() == 4);
+  const auto method_of = [&](const std::string& name)
+  { return reader.entry(name).and_then([](const auto& entry) { return entry.encryption; }); };
+  CHECK(method_of("pkware.txt") == encryption_method::trad_pkware);
+  CHECK(method_of("aes_128.txt") == encryption_method::aes_128);
+  CHECK(method_of("aes_192.txt") == encryption_method::aes_192);
+  CHECK(method_of("aes_256.txt") == encryption_method::aes_256);
+  for(const auto* const name : {"pkware.txt", "aes_128.txt", "aes_192.txt", "aes_256.txt"})
+  {
+    CHECK(text_of(reader, name) == readme_text);
+  }
+}
+
+TEST_CASE("zip_file_reader_reads_no_encrypted_entry_without_its_password", "[io]")
+{
+  // The entries are known all the same
+  const auto without = zip_file_reader{encrypted_archive()};
+  CHECK(without.entry_count() == 4);
+  CHECK(text_of(without, "pkware.txt").empty());
+  CHECK(text_of(without, "aes_256.txt").empty());
+
+  const auto wrong = zip_file_reader{encrypted_archive(), "wrong"};
+  CHECK(text_of(wrong, "pkware.txt").empty());
+  CHECK(text_of(wrong, "aes_256.txt").empty());
+}
+
+TEST_CASE("zip_file_reader_opens_an_encrypted_archive_file", "[io]")
+{
+  const auto folder = test_utils::temp_folder{"zip_file_reader_opens_an_encrypted_archive_file"};
+  const auto file = folder.path() / "encrypted.zip";
+  test_utils::write_file(file, std::string{std::from_range, encrypted_bytes});
+
+  const auto reader = zip_file_reader{file, password};
+  CHECK(text_of(reader, "aes_256.txt") == readme_text);
+}
+
 TEST_CASE("zip_file_reader_opens_an_archive_file", "[io]")
 {
   const auto folder = test_utils::temp_folder{"zip_file_reader_opens_an_archive_file"};
@@ -197,6 +301,7 @@ TEST_CASE("zip_file_reader_is_not_open_without_an_archive", "[io]")
 {
   const auto folder = test_utils::temp_folder{"zip_file_reader_is_not_open_without_an_archive"};
   check_not_open(zip_file_reader{folder.path() / "missing.zip"});
+  check_not_open(zip_file_reader{folder.path()});
 
   const auto text = folder.path() / "text.zip";
   test_utils::write_file(text, "no archive");

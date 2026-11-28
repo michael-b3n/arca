@@ -1,6 +1,6 @@
 #include "arcstd/setting/property_node.hpp"
-#include "arcstd/setting/property_parser.hpp"
-#include "arcstd/setting/property_tree.hpp"
+#include "arcstd/setting/detail/property_parser.hpp"
+#include "arcstd/setting/detail/property_tree.hpp"
 #include "arcstd/util/exception.hpp"
 
 #include <mutex>

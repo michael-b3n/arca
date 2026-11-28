@@ -5,7 +5,6 @@
 #include <zip.h>
 
 #include <algorithm>
-#include <cassert>
 #include <cstring>
 #include <utility>
 
@@ -40,7 +39,7 @@ constexpr zip_flags_t unchanged_flag = ZIP_FL_UNCHANGED;
 #ifdef ZIP_CM_XZ
   case ZIP_CM_XZ: return compression_method::xz;
 #endif
-  default: return compression_method::default_method;
+  default: return compression_method::unknown;
   }
 }
 
@@ -64,7 +63,7 @@ constexpr zip_flags_t unchanged_flag = ZIP_FL_UNCHANGED;
 #ifdef ZIP_EM_AES_256
   case ZIP_EM_AES_256: return encryption_method::aes_256;
 #endif
-  default: return encryption_method::none;
+  default: return encryption_method::unknown;
   }
 }
 

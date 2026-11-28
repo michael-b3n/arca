@@ -2,6 +2,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <exception>
 #include <format>
 #include <source_location>
 #include <stdexcept>
@@ -52,7 +53,18 @@ TEST_CASE("exception_report_tells_the_exception_being_handled", "[util]")
   CHECK(report_of(exception{"failed"}).starts_with("failed\n  file: "));
   CHECK(report_of(std::runtime_error{"standard"}) == "standard");
   CHECK(report_of(1) == "unknown exception");
-  CHECK(exception_report().starts_with("exception_report called with no active exception"));
+  CHECK(exception_report().starts_with("exception_report called without an exception"));
+  // So noexcept functions may report
+  STATIC_CHECK(noexcept(exception_report()));
+}
+
+TEST_CASE("exception_report_tells_a_kept_exception", "[util]")
+{
+  CHECK(exception_report(std::make_exception_ptr(exception{"failed"})).starts_with("failed\n"));
+  CHECK(exception_report(std::make_exception_ptr(std::runtime_error{"standard"})) == "standard");
+  CHECK(exception_report(std::make_exception_ptr(1)) == "unknown exception");
+  CHECK(exception_report(std::exception_ptr{})
+          .starts_with("exception_report called without an exception"));
 }
 
 } // namespace arcstd::util

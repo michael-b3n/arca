@@ -1,33 +1,14 @@
 #include "arcstd/execution/scope.hpp"
-#include "arcstd/execution/execution.hpp"
-#include "arcstd/execution/launch.hpp"
+#include "arcstd/execution/detail/execution.hpp"
 #include "arcstd/util/exception.hpp"
 #include "arcstd/util/log.hpp"
 
 #include <exception>
+#include <memory>
 #include <utility>
 
 namespace arcstd::execution
 {
-namespace
-{
-
-///
-/// Log the error launched work ended with, nobody else is left to receive it.
-///
-auto log_launch_error(const std::exception_ptr& error) noexcept -> void
-{
-  try
-  {
-    std::rethrow_exception(error);
-  }
-  catch(...)
-  {
-    LOG_ERROR("launched work failed: {}", util::exception_report());
-  }
-}
-
-} // namespace
 
 ///
 /// What the scope keeps of the execution library.
@@ -36,17 +17,6 @@ struct scope::impl final
 {
   ex::counting_scope scope;
 };
-
-///
-///
-auto launch(std::move_only_function<void()> work, scope& scope) -> void
-{
-  ex::spawn(
-    ex::schedule(ex::get_parallel_scheduler()) | ex::then(std::move(work)) |
-      ex::upon_error(&log_launch_error),
-    scope.impl_->scope.get_token()
-  );
-}
 
 ///
 ///
@@ -64,13 +34,38 @@ scope::~scope() noexcept
 
 ///
 ///
+auto scope::launch(work_type work, error_handler_type on_error) -> void
+{
+  auto handle_error =
+    [on_error = std::move(on_error)](const std::exception_ptr& error) mutable noexcept
+  {
+    try
+    {
+      if(on_error)
+      {
+        on_error(error);
+      }
+      else
+      {
+        LOG_ERROR("launched work failed: {}", util::exception_report(error));
+      }
+    }
+    catch(...)
+    {
+      LOG_ERROR("error handler of launched work failed: {}", util::exception_report());
+    }
+  };
+  ex::spawn(
+    ex::schedule(ex::get_parallel_scheduler()) | ex::then(std::move(work)) |
+      ex::upon_error(std::move(handle_error)),
+    impl_->scope.get_token()
+  );
+}
+
+///
+///
 auto scope::stop() noexcept -> void
 {
-  const auto lock = std::scoped_lock{mtx_};
-  if(std::exchange(stopped_, true))
-  {
-    return;
-  }
   try
   {
     impl_->scope.request_stop();

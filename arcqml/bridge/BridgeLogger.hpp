@@ -22,6 +22,9 @@ public: // Structors
   explicit BridgeLogger(arcstd::util::non_owning_ptr<QObject> parent = nullptr);
 
 public: // Invokable methods
+  ///
+  /// Log \p message at the level the function is named after.
+  ///
   Q_INVOKABLE void debug(const QString& message) const;
   Q_INVOKABLE void info(const QString& message) const;
   Q_INVOKABLE void warning(const QString& message) const;

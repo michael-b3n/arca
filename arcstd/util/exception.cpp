@@ -1,22 +1,27 @@
 #include "arcstd/util/exception.hpp"
 
+#include <exception>
+#include <format>
+#include <string>
 #include <utility>
 
 namespace arcstd::util
 {
+namespace
+{
 
 ///
+/// \return the report of \p error, \see exception_report
 ///
-auto exception_report() -> std::string
+[[nodiscard]] auto report(const std::exception_ptr& error) -> std::string
 {
-  decltype(auto) ex = std::current_exception();
   try
   {
-    if(!ex)
+    if(!error)
     {
-      throw exception{"exception_report called with no active exception"};
+      throw exception{"exception_report called without an exception"};
     }
-    std::rethrow_exception(ex);
+    std::rethrow_exception(error);
   }
   catch(const exception& e)
   {
@@ -29,6 +34,29 @@ auto exception_report() -> std::string
   catch(...)
   {
     return std::string{"unknown exception"};
+  }
+}
+
+} // namespace
+
+///
+///
+auto exception_report() noexcept -> std::string
+{
+  return exception_report(std::current_exception());
+}
+
+///
+///
+auto exception_report(const std::exception_ptr& error) noexcept -> std::string
+{
+  try
+  {
+    return report(error);
+  }
+  catch(...)
+  {
+    return {}; // a non empty report needs memory
   }
 }
 

@@ -1,7 +1,7 @@
 #include "arcstd/web/web_fetcher.hpp"
 #include "arcstd/util/enum.hpp"
 #include "arcstd/util/exception.hpp"
-#include "arcstd/web/web_request.hpp"
+#include "arcstd/web/detail/web_request.hpp"
 
 #include <utility>
 

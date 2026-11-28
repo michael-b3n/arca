@@ -44,6 +44,9 @@ public: // Operators
   auto operator==(const property<value_type>& other) const -> bool;
 
 public: // Accessors
+  ///
+  /// \return the value
+  ///
   [[nodiscard]] auto value() const -> value_type;
 
 public: // Modifiers

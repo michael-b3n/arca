@@ -49,6 +49,14 @@ TEST_CASE("cache_store_keeps_values_of_scripts", "[cache]")
   CHECK_FALSE(std::filesystem::exists(folder.path() / "a.sqlite"));
 }
 
+TEST_CASE("cache_store_keeps_values_without_scripts", "[cache]")
+{
+  const auto folder = test_utils::temp_folder{"cache_store_keeps_values_without_scripts"};
+  auto cache = cache_store{folder.path(), nullptr};
+  cache.set(util::identifier{"a"}, "key", "value");
+  CHECK(cache.get(util::identifier{"a"}, "key") == "value");
+}
+
 TEST_CASE("cache_store_takes_its_functions_back_on_destruction", "[cache]")
 {
   const auto folder =

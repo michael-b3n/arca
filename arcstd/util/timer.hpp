@@ -14,7 +14,7 @@ namespace arcstd::util
 class timer final
 {
   // Variables
-  std::chrono::system_clock::time_point time_point_;
+  std::chrono::steady_clock::time_point time_point_;
 
 public: // Structors
   timer();
@@ -39,10 +39,11 @@ public: // Structors
   explicit scoped_timer_logger(
     std::source_location source_location = std::source_location::current()
   );
-  ~scoped_timer_logger();
-
   scoped_timer_logger(const scoped_timer_logger&) = delete;
   scoped_timer_logger(scoped_timer_logger&&) = delete;
+  ~scoped_timer_logger();
+
+public: // Operators
   auto operator=(const scoped_timer_logger&) -> scoped_timer_logger& = delete;
   auto operator=(scoped_timer_logger&&) -> scoped_timer_logger& = delete;
 };

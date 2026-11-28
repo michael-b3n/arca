@@ -1,4 +1,4 @@
-#include "arcstd/lua/sol_conversion.hpp"
+#include "arcstd/lua/detail/sol_conversion.hpp"
 #include "arcstd/util/numeric_cast.hpp"
 
 #include <algorithm>

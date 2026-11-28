@@ -1,6 +1,6 @@
+#include <arcstd/lua/detail/sol.hpp>
+#include <arcstd/lua/detail/sol_conversion.hpp>
 #include <arcstd/lua/script_table.hpp>
-#include <arcstd/lua/sol.hpp>
-#include <arcstd/lua/sol_conversion.hpp>
 #include <arcstd/lua/value_cast.hpp>
 
 #include <boost/numeric/conversion/cast.hpp>
@@ -15,6 +15,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <variant>
 #include <vector>
 
 namespace arcstd::lua
@@ -116,6 +117,7 @@ TEST_CASE("lua_value_cast_converts_containers", "[lua]")
   }
     ) == map{{"a", {"x"}}, {"b", {}}}
   );
+  CHECK_FALSE(from_script<map>(lua, "1"));
   CHECK_FALSE(from_script<map>(lua, "{[1] = {}}"));
   CHECK_FALSE(from_script<map>(lua, "{a = {1}}"));
   // Keys of any type but nil
@@ -142,6 +144,21 @@ TEST_CASE("lua_value_cast_converts_containers", "[lua]")
   }
   );
   CHECK_FALSE(from_script<flags>(lua, "{x = 1}"));
+}
+
+TEST_CASE("lua_value_cast_holds_no_function_or_coroutine", "[lua]")
+{
+  auto lua = sol::state{};
+  lua.open_libraries(sol::lib::coroutine);
+  const auto is_unsupported = [&](const std::string& expression)
+  {
+    return std::holds_alternative<unsupported>(
+      from_sol(lua.script("return " + expression).get<sol::object>())
+    );
+  };
+  CHECK(is_unsupported("function() end"));
+  CHECK(is_unsupported("coroutine.create(function() end)"));
+  CHECK_FALSE(is_unsupported("{}"));
 }
 
 TEST_CASE("lua_value_cast_reads_a_table_by_its_keys", "[lua]")
@@ -222,6 +239,7 @@ TEST_CASE("lua_value_cast_converts_script_tables", "[lua]")
   // nil is an empty table, which lacks the values that are no optional
   CHECK(from_script<script_table<field<"note", std::optional<std::string>>>>(lua, "nil"));
   CHECK_FALSE(from_script<table>(lua, "nil"));
+  CHECK_FALSE(from_script<table>(lua, "1"));
   // A key of no field or a value of another type
   CHECK_FALSE(from_script<table>(lua, "{name = 'a', count = 2, other = 1}"));
   CHECK_FALSE(from_script<table>(lua, "{name = 'a', count = 'two'}"));

@@ -1,14 +1,16 @@
 #include "arcqml/bridge/BridgeScript.hpp"
 #include "arcqml/util/LocalPath.hpp"
 
-#include <arcstd/execution/launch.hpp>
 #include <arcstd/lua/lua_engine.hpp>
+#include <arcstd/util/exception.hpp>
 #include <arcstd/util/log.hpp>
 
 #include <QMetaObject>
 #include <QStringList>
 #include <QVariantMap>
 
+#include <exception>
+#include <expected>
 #include <filesystem>
 #include <ranges>
 #include <tuple>
@@ -29,8 +31,13 @@ BridgeScript::BridgeScript(
 {
   luaEngine_->connect_queued(
     &arcstd::lua::lua_engine_signals::scripts_loaded,
-    [this]
+    [this](const auto& result)
     {
+      // The loading that stopped this one answers next
+      if(result == std::unexpected{arcstd::lua::lua_engine_signals::error_code::stopped})
+      {
+        return;
+      }
       QMetaObject::invokeMethod(
         this,
         [this]
@@ -93,7 +100,21 @@ void BridgeScript::load(std::vector<std::filesystem::path> files)
     std::ignore = luaEngine_->import_scripts(files);
     luaEngine_->load_scripts();
   };
-  arcstd::execution::launch(std::move(importAndLoad), scope_);
+  // A loading that can not start emits no scripts_loaded, so it ends the loading itself
+  auto failed = [this](const std::exception_ptr& error)
+  {
+    LOG_ERROR("load scripts failed: {}", arcstd::util::exception_report(error));
+    QMetaObject::invokeMethod(
+      this,
+      [this]
+      {
+        loading_ = false;
+        emit loadingChanged();
+      },
+      Qt::QueuedConnection
+    );
+  };
+  scope_.launch(std::move(importAndLoad), std::move(failed));
 }
 
 ///

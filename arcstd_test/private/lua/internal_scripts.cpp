@@ -1,9 +1,9 @@
 #include "test_utils/registrations.hpp"
 
+#include <arcstd/lua/detail/internal_scripts.hpp>
+#include <arcstd/lua/detail/sol.hpp>
+#include <arcstd/lua/detail/state_owner.hpp>
 #include <arcstd/lua/function.hpp>
-#include <arcstd/lua/internal_scripts.hpp>
-#include <arcstd/lua/sol.hpp>
-#include <arcstd/lua/state_owner.hpp>
 
 #include <catch2/catch_test_macros.hpp>
 

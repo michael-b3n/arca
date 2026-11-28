@@ -4,7 +4,7 @@
   #error "private header of arcstd"
 #endif
 
-#include "arcstd/setting/property_parser.hpp"
+#include "arcstd/setting/detail/property_parser.hpp"
 
 #include <filesystem>
 #include <memory>

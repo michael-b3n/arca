@@ -50,10 +50,11 @@ template<underlying_setting_type T>
 } // namespace detail
 
 ///
-/// Signals of the setting store, `setting_created` passes the path of the setting.
+/// Signals of the setting store.
 ///
 struct setting_store_signals final
 {
+  /// Passes the path of the created setting.
   signal::signal_type<void(std::string)> setting_created;
 };
 
@@ -128,6 +129,9 @@ public: // Structors
   explicit setting_store(std::filesystem::path data_folder);
 
 public: // Accessors
+  ///
+  /// \return the data folder of the app, which holds the settings file
+  ///
   [[nodiscard]] auto data_folder() const -> const std::filesystem::path&;
 
   ///

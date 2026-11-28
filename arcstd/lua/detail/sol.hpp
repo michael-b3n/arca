@@ -8,7 +8,7 @@
 // one.
 #ifdef SOL_HPP
   #error                                                                                           \
-    "sol2 was included without its configuration, include arcstd/lua/sol.hpp instead of <sol/sol.hpp>"
+    "sol2 was included without its configuration, include arcstd/lua/detail/sol.hpp instead of <sol/sol.hpp>"
 #endif
 
 // Scripts are user input, a wrong type raises an error instead of crashing.

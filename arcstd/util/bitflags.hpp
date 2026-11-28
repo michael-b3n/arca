@@ -45,6 +45,9 @@ public: // Modifiers
   constexpr auto flip() -> bitflags&;
 
 public: // Accessors
+  ///
+  /// \return true if \p flag is set
+  ///
   [[nodiscard]] constexpr auto test(E flag) const -> bool;
 
   ///

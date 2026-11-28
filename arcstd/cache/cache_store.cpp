@@ -1,5 +1,5 @@
 #include "arcstd/cache/cache_store.hpp"
-#include "arcstd/cache/cache_database.hpp"
+#include "arcstd/cache/detail/cache_database.hpp"
 #include "arcstd/util/identifier.hpp"
 
 #include <format>

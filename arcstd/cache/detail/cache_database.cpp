@@ -1,4 +1,4 @@
-#include "arcstd/cache/cache_database.hpp"
+#include "arcstd/cache/detail/cache_database.hpp"
 #include "arcstd/util/log.hpp"
 #include "arcstd/util/numeric_cast.hpp"
 
