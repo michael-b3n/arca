@@ -21,9 +21,11 @@ public: // Structors
   explicit script_lock(std::shared_ptr<const void> state);
   script_lock(const script_lock&) = delete;
   script_lock(script_lock&&) noexcept = default;
+  ~script_lock() noexcept = default;
+
+public: // Operators
   auto operator=(const script_lock&) -> script_lock& = delete;
   auto operator=(script_lock&&) noexcept -> script_lock& = delete;
-  ~script_lock() noexcept = default;
 };
 
 } // namespace arcstd::lua

@@ -232,6 +232,7 @@ auto lua_engine::lock() const -> lock_type
 ///
 auto lua_engine::load_scripts() -> void
 {
+  const auto lock = std::scoped_lock{loader_mtx_};
   // The loading before ends first, two would load into the same state at once
   loader_ = std::jthread{};
   loader_ = std::jthread{[this](const std::stop_token& stop_token) { load(stop_token); }};
@@ -353,8 +354,8 @@ auto lua_engine::load(const std::stop_token& stop_token) -> void
     const auto lock = std::scoped_lock{mtx_};
     scripts_.clear();
   }
-  // Faults of the app only, e.g. a vanishing folder, those waiting learn of them
-  auto loaded = std::expected<void, error_code>{};
+  auto result = loading_result_type{};
+  // Faults of the app only, e.g. a vanishing folder
   try
   {
     std::ranges::for_each(
@@ -366,11 +367,8 @@ auto lua_engine::load(const std::stop_token& stop_token) -> void
     {
       const auto& folder = settings().folder;
       auto error = std::error_code{};
-      if(
-        (!std::filesystem::exists(folder, error)) &&
-        (!std::filesystem::create_directories(folder, error))
-      )
-
+      std::ignore = std::filesystem::create_directories(folder, error);
+      if(error)
       {
         LOG_ERROR(
           "failed to create script folder: folder=\"{}\", error={}",
@@ -378,21 +376,28 @@ auto lua_engine::load(const std::stop_token& stop_token) -> void
           error.message()
         );
       }
-
       load_folder(folder, stop_token);
     }
   }
   catch(...)
   {
     LOG_ERROR("exception occurred: {}", util::exception_report());
-    loaded = std::unexpected{error_code::failed};
+    result = std::unexpected{error_code::failed};
   }
   // A stopped loading tells so, also after a fault: the loading after it loads anew
   if(stop_token.stop_requested())
   {
-    loaded = std::unexpected{error_code::stopped};
+    result = std::unexpected{error_code::stopped};
   }
-  notify(&signals_type::scripts_loaded, loaded);
+  // A throw would leave the thread and end the program
+  try
+  {
+    notify(&signals_type::scripts_loaded, result);
+  }
+  catch(...)
+  {
+    LOG_ERROR("slot of scripts_loaded failed: {}", util::exception_report());
+  }
 }
 
 ///

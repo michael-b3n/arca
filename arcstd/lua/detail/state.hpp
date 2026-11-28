@@ -55,9 +55,11 @@ class state final
 public: // Structors
   state(const state&) = delete;
   state(state&&) noexcept = default;
+  ~state() noexcept = default;
+
+public: // Operators
   auto operator=(const state&) -> state& = delete;
   auto operator=(state&&) noexcept -> state& = delete;
-  ~state() noexcept = default;
 
 public: // Accessors
   [[nodiscard]] auto operator*() const -> sol::state&;

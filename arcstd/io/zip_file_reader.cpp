@@ -5,7 +5,6 @@
 #include <zip.h>
 
 #include <algorithm>
-#include <cassert>
 #include <cstring>
 #include <utility>
 

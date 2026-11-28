@@ -6,7 +6,6 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <chrono>
-#include <expected>
 #include <filesystem>
 #include <future>
 #include <memory>
@@ -38,15 +37,14 @@ namespace arcstd::test_utils
 /// Load the scripts of \p engine and wait for scripts_loaded.
 /// \return what scripts_loaded tells
 ///
-[[nodiscard]] inline auto scripts_loaded(lua::lua_engine& engine)
-  -> std::expected<void, lua::lua_engine_signals::error_code>
+[[nodiscard]] inline auto load_scripts_result(lua::lua_engine& engine)
+  -> lua::lua_engine_signals::loading_result
 {
-  using loaded_type = std::expected<void, lua::lua_engine_signals::error_code>;
-  const auto answer = std::make_shared<std::promise<loaded_type>>();
+  const auto answer = std::make_shared<std::promise<lua::lua_engine_signals::loading_result>>();
   auto done = answer->get_future();
   const auto connection = engine.connect(
     &lua::lua_engine_signals::scripts_loaded,
-    [answer](const loaded_type& loaded) { answer->set_value(loaded); }
+    [answer](const auto& result) { answer->set_value(result); }
   );
   engine.load_scripts();
   REQUIRE(done.wait_for(std::chrono::seconds{10}) == std::future_status::ready);
@@ -54,11 +52,11 @@ namespace arcstd::test_utils
 }
 
 ///
-/// Load the scripts of \p engine and wait until all are loaded.
+/// Load the scripts of \p engine and wait until all are loaded, the test fails if they are not.
 ///
 inline auto load_scripts(lua::lua_engine& engine) -> void
 {
-  REQUIRE(scripts_loaded(engine).has_value());
+  REQUIRE(load_scripts_result(engine).has_value());
 }
 
 ///

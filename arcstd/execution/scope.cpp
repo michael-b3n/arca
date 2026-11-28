@@ -55,7 +55,6 @@ auto scope::launch(work_type work, error_handler_type on_error) -> void
       LOG_ERROR("error handler of launched work failed: {}", util::exception_report());
     }
   };
-  // The thread pool is a static of the library, it joins its threads at the exit of the executable
   ex::spawn(
     ex::schedule(ex::get_parallel_scheduler()) | ex::then(std::move(work)) |
       ex::upon_error(std::move(handle_error)),

@@ -31,10 +31,10 @@ BridgeScript::BridgeScript(
 {
   luaEngine_->connect_queued(
     &arcstd::lua::lua_engine_signals::scripts_loaded,
-    [this](const auto& loaded)
+    [this](const auto& result)
     {
-      // The loading that stopped it tells its own end, a failed one ends as a loaded one
-      if(loaded == std::unexpected{arcstd::lua::lua_engine_signals::error_code::stopped})
+      // The loading that stopped this one answers next
+      if(result == std::unexpected{arcstd::lua::lua_engine_signals::error_code::stopped})
       {
         return;
       }

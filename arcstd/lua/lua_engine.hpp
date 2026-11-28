@@ -78,19 +78,19 @@ struct lua_engine_signals final
   ///
   enum class error_code
   {
-    stopped, // by the loading after it, which tells its own end, or by the destruction
+    stopped, // by a reload or by the destruction
     failed,  // by a fault of the app, e.g. a vanishing folder, it is logged
   };
+  using loading_result = std::expected<void, error_code>;
 
   // Variables
   ///
   /// Emitted on the thread of the loading once for every loading load_scripts starts, also if
-  /// there are no scripts, and tells why a loading ended early. The scripts loaded until then are
-  /// offered.
+  /// there are no scripts, and tells why a loading ended early. The scripts loaded until then stay.
   /// \warning A slot connected directly must not call load_scripts, the loading would wait for
   /// itself.
   ///
-  signal::signal_type<void(const std::expected<void, error_code>&)> scripts_loaded;
+  signal::signal_type<void(const loading_result&)> scripts_loaded;
 };
 
 ///
@@ -107,6 +107,7 @@ class lua_engine final : public signal::adapter<lua_engine_signals>
     std::set<util::path> functions;
   };
   using error_code = signals_type::error_code;
+  using loading_result_type = signals_type::loading_result;
 
   // Constants
   static constexpr auto setting_node = "setting";
@@ -117,6 +118,7 @@ class lua_engine final : public signal::adapter<lua_engine_signals>
   const std::unique_ptr<state_owner> state_owner_;
   mutable std::mutex mtx_;
   std::map<std::string, script_info> scripts_;
+  std::mutex loader_mtx_;
   std::jthread loader_; // last, it joins before the members it uses are destroyed
 
 public: // Typedefs

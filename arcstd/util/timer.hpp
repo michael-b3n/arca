@@ -39,10 +39,11 @@ public: // Structors
   explicit scoped_timer_logger(
     std::source_location source_location = std::source_location::current()
   );
-  ~scoped_timer_logger();
-
   scoped_timer_logger(const scoped_timer_logger&) = delete;
   scoped_timer_logger(scoped_timer_logger&&) = delete;
+  ~scoped_timer_logger();
+
+public: // Operators
   auto operator=(const scoped_timer_logger&) -> scoped_timer_logger& = delete;
   auto operator=(scoped_timer_logger&&) -> scoped_timer_logger& = delete;
 };

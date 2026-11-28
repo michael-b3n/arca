@@ -24,8 +24,10 @@ class state_owner final
 public: // Structors
   state_owner();
   state_owner(const state_owner&) = default;
-  auto operator=(const state_owner&) -> state_owner& = default;
   ~state_owner() noexcept = default;
+
+public: // Operators
+  auto operator=(const state_owner&) -> state_owner& = default;
 
 public: // Modifiers
   ///
