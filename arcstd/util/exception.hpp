@@ -23,7 +23,14 @@ public: // Structors
   );
 
 public: // Accessors
+  ///
+  /// \return where the exception was thrown
+  ///
   [[nodiscard]] auto where() const -> const std::source_location&;
+
+  ///
+  /// \return the stack trace of the throw
+  ///
   [[nodiscard]] auto stack() const -> const std::stacktrace&;
 
 protected: // Variables

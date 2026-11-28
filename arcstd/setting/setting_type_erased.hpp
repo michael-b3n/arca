@@ -28,6 +28,9 @@ public: // Structors
   setting_type_erased(const std::shared_ptr<setting<U>>& setting);
 
 public: // Accessors
+  ///
+  /// \see setting::value
+  ///
   [[nodiscard]] auto value() const -> value_type;
 
 public: // Modifiers

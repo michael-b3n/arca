@@ -63,6 +63,9 @@ public: // Structors
   ~web_fetcher() noexcept;
 
 public: // Accessors
+  ///
+  /// \return a reference to the settings of the fetcher
+  ///
   [[nodiscard]] auto settings() const -> const web_fetcher_settings&;
 
 public: // Operations

@@ -49,6 +49,9 @@ public: // Structors
   );
 
 public: // Accessors
+  ///
+  /// \return the value, one the validator lets pass
+  ///
   [[nodiscard]] auto value() const -> value_type;
 
 public: // Modifiers

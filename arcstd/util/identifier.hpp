@@ -39,6 +39,9 @@ public: // Operators
   auto operator==(std::string_view other) const -> bool;
 
 public: // Accessors
+  ///
+  /// \return the identifier as text
+  ///
   [[nodiscard]] auto string() const -> const std::string&;
 };
 

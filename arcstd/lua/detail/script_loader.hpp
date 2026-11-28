@@ -32,7 +32,7 @@ class script_loader final
 
   // Variables
   const state_owner state_owner_;
-  const lua_engine_settings& settings_;
+  const lua_engine_settings settings_;
   const lua_engine::bundled_provider_type bundled_;
   const std::function<void(const loading_result_type&)> on_loaded_;
   mutable std::mutex mtx_;
@@ -45,12 +45,13 @@ public: // Typedefs
 
 public: // Structors
   ///
-  /// Loader into the state of \p owner with \p settings, which outlive it. \p bundled returns the
-  /// bundled scripts, \p on_loaded gets the result of each loading on its thread.
+  /// Loader into the state of \p owner with a copy of \p settings, which shares their setting
+  /// store. \p bundled returns the bundled scripts, \p on_loaded gets the result of each loading on
+  /// its thread.
   ///
   script_loader(
     const state_owner& owner,
-    const lua_engine_settings& settings,
+    lua_engine_settings settings,
     lua_engine::bundled_provider_type bundled,
     loaded_handler_type on_loaded
   );

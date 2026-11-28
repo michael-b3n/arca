@@ -184,12 +184,12 @@ struct offered_script final
 ///
 script_loader::script_loader(
   const state_owner& owner,
-  const lua_engine_settings& settings,
+  lua_engine_settings settings,
   lua_engine::bundled_provider_type bundled,
   loaded_handler_type on_loaded
 )
   : state_owner_{owner}
-  , settings_{settings}
+  , settings_{std::move(settings)}
   , bundled_{std::move(bundled)}
   , on_loaded_{std::move(on_loaded)}
 {

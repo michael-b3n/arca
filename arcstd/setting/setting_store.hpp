@@ -129,6 +129,9 @@ public: // Structors
   explicit setting_store(std::filesystem::path data_folder);
 
 public: // Accessors
+  ///
+  /// \return the data folder of the app, which holds the settings file
+  ///
   [[nodiscard]] auto data_folder() const -> const std::filesystem::path&;
 
   ///
