@@ -37,8 +37,8 @@ class zip_file_reader final
 public: // Typedefs
   enum class compression_method
   {
-    default_method,
-    store, // no compression
+    unknown, // a method not listed here, e.g. PPMd
+    store,   // no compression
     deflate,
     bzip2,
     lzma,
@@ -53,6 +53,7 @@ public: // Typedefs
     aes_128,
     aes_192,
     aes_256,
+    unknown, // e.g. the strong encryption of PKWARE
   };
 
   ///

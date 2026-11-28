@@ -12,8 +12,11 @@ TEST_CASE("timer_measures_the_time_since_its_construction", "[util]")
 {
   const auto timer = util::timer{};
   CHECK(timer.current_duration() >= std::chrono::milliseconds{0});
+  // The sleep may end a little early, the timer counts at least the time it took
+  const auto start = std::chrono::steady_clock::now();
   std::this_thread::sleep_for(std::chrono::milliseconds{20});
-  CHECK(timer.current_duration() >= std::chrono::milliseconds{20});
+  const auto slept = std::chrono::steady_clock::now() - start;
+  CHECK(timer.current_duration() >= std::chrono::duration_cast<std::chrono::milliseconds>(slept));
 }
 
 TEST_CASE("scoped_timer_logger_logs_without_a_logger", "[util]")

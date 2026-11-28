@@ -17,6 +17,7 @@
 
 #include <concepts>
 #include <cstddef>
+#include <expected>
 #include <filesystem>
 #include <functional>
 #include <map>
@@ -67,12 +68,29 @@ public: // Variables
 };
 
 ///
-/// Signals of the Lua engine, `scripts_loaded` is emitted under the Lua lock once the scripts are
-/// loaded, also if there are none.
+/// Signals of the Lua engine.
 ///
 struct lua_engine_signals final
 {
-  signal::signal_type<void()> scripts_loaded;
+  // Typedefs
+  ///
+  /// Why a loading of the scripts ended before all were loaded.
+  ///
+  enum class error_code
+  {
+    stopped, // by the loading after it, which tells its own end, or by the destruction
+    failed,  // by a fault of the app, e.g. a vanishing folder, it is logged
+  };
+
+  // Variables
+  ///
+  /// Emitted on the thread of the loading once for every loading load_scripts starts, also if
+  /// there are no scripts, and tells why a loading ended early. The scripts loaded until then are
+  /// offered.
+  /// \warning A slot connected directly must not call load_scripts, the loading would wait for
+  /// itself.
+  ///
+  signal::signal_type<void(const std::expected<void, error_code>&)> scripts_loaded;
 };
 
 ///
@@ -88,6 +106,7 @@ class lua_engine final : public signal::adapter<lua_engine_signals>
     std::string description;
     std::set<util::path> functions;
   };
+  using error_code = signals_type::error_code;
 
   // Constants
   static constexpr auto setting_node = "setting";
@@ -134,7 +153,7 @@ public: // Modifiers
   ///
   /// Load the bundled scripts and, if enabled, the user scripts on a thread of their own, then emit
   /// scripts_loaded. Called once the functions for scripts are registered, and again to reload: a
-  /// loading still running stops after its current script first.
+  /// loading still running stops after its current script first and tells it stopped.
   ///
   auto load_scripts() -> void;
 

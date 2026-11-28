@@ -50,10 +50,11 @@ template<underlying_setting_type T>
 } // namespace detail
 
 ///
-/// Signals of the setting store, `setting_created` passes the path of the setting.
+/// Signals of the setting store.
 ///
 struct setting_store_signals final
 {
+  /// Passes the path of the created setting.
   signal::signal_type<void(std::string)> setting_created;
 };
 

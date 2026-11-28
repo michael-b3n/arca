@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <expected>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -206,7 +207,7 @@ lua_engine::lua_engine(
 lua_engine::~lua_engine() noexcept
 {
   // The loading ends after its script, which is stopped as it may run endlessly. The loader joins
-  // once destroyed.
+  // once destroyed, the loading tells it stopped.
   loader_.request_stop();
   shutdown();
   // Waits for the running script
@@ -231,6 +232,8 @@ auto lua_engine::lock() const -> lock_type
 ///
 auto lua_engine::load_scripts() -> void
 {
+  // The loading before ends first, two would load into the same state at once
+  loader_ = std::jthread{};
   loader_ = std::jthread{[this](const std::stop_token& stop_token) { load(stop_token); }};
 }
 
@@ -350,8 +353,8 @@ auto lua_engine::load(const std::stop_token& stop_token) -> void
     const auto lock = std::scoped_lock{mtx_};
     scripts_.clear();
   }
-  // Faults of the app only, e.g. a vanishing folder. Either way those waiting learn that loading is
-  // over.
+  // Faults of the app only, e.g. a vanishing folder, those waiting learn of them
+  auto loaded = std::expected<void, error_code>{};
   try
   {
     std::ranges::for_each(
@@ -382,9 +385,14 @@ auto lua_engine::load(const std::stop_token& stop_token) -> void
   catch(...)
   {
     LOG_ERROR("exception occurred: {}", util::exception_report());
+    loaded = std::unexpected{error_code::failed};
   }
-  const auto state = state_owner_->lock();
-  notify(&signals_type::scripts_loaded);
+  // A stopped loading tells so, also after a fault: the loading after it loads anew
+  if(stop_token.stop_requested())
+  {
+    loaded = std::unexpected{error_code::stopped};
+  }
+  notify(&signals_type::scripts_loaded, loaded);
 }
 
 ///

@@ -33,14 +33,14 @@ protected: // Variables
 
 ///
 /// \return the report of the exception being handled: its message and, of an util::exception, its
-/// location and stack trace
+/// location and stack trace. Empty without the memory for it, so noexcept functions may report.
 ///
-[[nodiscard]] auto exception_report() -> std::string;
+[[nodiscard]] auto exception_report() noexcept -> std::string;
 
 ///
 /// \return the report of \p error, as exception_report() tells the exception being handled
 ///
-[[nodiscard]] auto exception_report(const std::exception_ptr& error) -> std::string;
+[[nodiscard]] auto exception_report(const std::exception_ptr& error) noexcept -> std::string;
 
 } // namespace arcstd::util
 

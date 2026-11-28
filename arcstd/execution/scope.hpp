@@ -38,7 +38,7 @@ public: // Modifiers
 
   ///
   /// Request a stop and wait for the launched work. Work launched afterwards is dropped.
-  /// \warning Must not be called by the work itself.
+  /// \warning Must not be called by the work or by its error handler.
   ///
   auto stop() noexcept -> void;
 };

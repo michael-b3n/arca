@@ -15,6 +15,7 @@
 #include <cctype>
 #include <chrono>
 #include <cstdint>
+#include <expected>
 #include <filesystem>
 #include <format>
 #include <future>
@@ -31,6 +32,8 @@ namespace arcstd::lua
 {
 namespace
 {
+
+using error_code = lua_engine_signals::error_code;
 
 // Manifest of the tests, its function reports what the script saw while loading
 struct report_manifest final
@@ -329,6 +332,58 @@ TEST_CASE("lua_engine_loads_the_scripts_anew", "[lua]")
   CHECK(reports(engine) == std::vector<std::string>{"second (a)"});
 }
 
+TEST_CASE("lua_engine_reloads_after_the_loading_it_stopped", "[lua]")
+{
+  const auto folder = test_utils::temp_folder{"lua_engine_reloads_after_the_loading_it_stopped"};
+  const auto scripts = folder.path() / "scripts";
+  std::filesystem::create_directories(scripts);
+  // The first loading waits in a.lua until released
+  test_utils::write_file(scripts / "a.lua", "test.wait() " + report("a", "'a'"));
+  test_utils::write_file(scripts / "b.lua", report("b", "'b'"));
+
+  auto entered = std::atomic_bool{false};
+  auto released = std::atomic_bool{false};
+  // The loaders answer one after the other, the reload starts once the first one ended
+  auto answers = std::vector<std::expected<void, error_code>>{};
+  auto answered = std::atomic_int{0};
+  {
+    auto engine = lua_engine{test_utils::make_script_settings(folder.path(), true), bundled};
+    const auto wait = engine.register_function(
+      "test.wait",
+      [&]
+      {
+        entered = true;
+        entered.notify_all();
+        released.wait(false);
+      }
+    );
+    const auto connection = engine.connect(
+      &lua_engine_signals::scripts_loaded,
+      [&](const auto& loaded)
+      {
+        answers.push_back(loaded);
+        ++answered;
+        answered.notify_all();
+      }
+    );
+    engine.load_scripts();
+    entered.wait(false);
+    // The reload stops the first loading and waits for it, so it runs apart
+    auto reload = std::jthread{[&] { engine.load_scripts(); }};
+    std::this_thread::sleep_for(std::chrono::milliseconds{50});
+    released = true;
+    released.notify_all();
+    reload.join();
+    // The first loading answered by now, the reload answers next
+    answered.wait(1);
+    CHECK(reports(engine) == std::vector<std::string>{"a (a)", "b (b)"});
+  }
+  // The loading stopped tells so, the reload that all are loaded
+  REQUIRE(answers.size() == 2);
+  CHECK(answers.front() == std::unexpected{error_code::stopped});
+  CHECK(answers.back().has_value());
+}
+
 TEST_CASE("lua_engine_ends_loading_once_destroyed", "[lua]")
 {
   const auto folder = test_utils::temp_folder{"lua_engine_ends_loading_once_destroyed"};
@@ -339,15 +394,25 @@ TEST_CASE("lua_engine_ends_loading_once_destroyed", "[lua]")
 
   auto engine =
     std::make_unique<lua_engine>(test_utils::make_script_settings(folder.path(), true), bundled);
-  auto loaded = std::atomic<bool>{false};
-  const auto connection =
-    engine->connect(&lua_engine_signals::scripts_loaded, [&] { loaded = true; });
+  auto answered = std::atomic_int{0};
+  auto stopped = std::atomic_bool{false};
+  const auto connection = engine->connect(
+    &lua_engine_signals::scripts_loaded,
+    [&](const auto& loaded)
+    {
+      stopped = loaded == std::unexpected{error_code::stopped};
+      ++answered;
+    }
+  );
   engine->load_scripts();
   std::this_thread::sleep_for(std::chrono::milliseconds{100});
-  REQUIRE_FALSE(loaded);
+  REQUIRE(answered == 0);
   // The endless script is stopped and the loader joins
   const auto destroyed = std::async(std::launch::async, [&] { engine.reset(); });
-  CHECK(destroyed.wait_for(std::chrono::seconds{5}) == std::future_status::ready);
+  REQUIRE(destroyed.wait_for(std::chrono::seconds{5}) == std::future_status::ready);
+  // Those waiting learn that the loading stopped
+  CHECK(answered == 1);
+  CHECK(stopped);
 }
 
 TEST_CASE("lua_engine_loads_no_bytecode", "[lua]")
@@ -402,8 +467,8 @@ TEST_CASE("lua_engine_ends_loading_when_the_bundled_scripts_fail", "[lua]")
   const auto failing = [] -> std::span<const embedded_script>
   { throw util::exception{"no bundled scripts"}; };
   auto engine = lua_engine{test_utils::make_script_settings(folder.path(), true), failing};
-  // Those waiting learn that loading is over
-  test_utils::load_scripts(engine);
+  // Those waiting learn that the loading failed
+  CHECK(test_utils::scripts_loaded(engine) == std::unexpected{error_code::failed});
   CHECK(engine.scripts().empty());
 }
 

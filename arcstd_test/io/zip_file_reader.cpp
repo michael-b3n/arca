@@ -240,8 +240,8 @@ TEST_CASE("zip_file_reader_reads_each_compression_method", "[io]")
     CHECK(text_of(reader, name) == readme_text);
   }
 
-  // A method libzip does not know, its entry can not be read
-  CHECK(method_of("ppmd.txt") == compression_method::default_method);
+  // PPMd, which libzip can not read, is unknown here and its entry stays unread
+  CHECK(method_of("ppmd.txt") == compression_method::unknown);
   CHECK(text_of(reader, "ppmd.txt").empty());
 }
 

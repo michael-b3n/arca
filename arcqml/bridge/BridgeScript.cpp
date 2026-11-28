@@ -10,6 +10,7 @@
 #include <QVariantMap>
 
 #include <exception>
+#include <expected>
 #include <filesystem>
 #include <ranges>
 #include <tuple>
@@ -30,8 +31,13 @@ BridgeScript::BridgeScript(
 {
   luaEngine_->connect_queued(
     &arcstd::lua::lua_engine_signals::scripts_loaded,
-    [this]
+    [this](const auto& loaded)
     {
+      // The loading that stopped it tells its own end, a failed one ends as a loaded one
+      if(loaded == std::unexpected{arcstd::lua::lua_engine_signals::error_code::stopped})
+      {
+        return;
+      }
       QMetaObject::invokeMethod(
         this,
         [this]
@@ -94,7 +100,7 @@ void BridgeScript::load(std::vector<std::filesystem::path> files)
     std::ignore = luaEngine_->import_scripts(files);
     luaEngine_->load_scripts();
   };
-  // A failure emits no scripts_loaded, so it ends the loading itself
+  // A loading that can not start emits no scripts_loaded, so it ends the loading itself
   auto failed = [this](const std::exception_ptr& error)
   {
     LOG_ERROR("load scripts failed: {}", arcstd::util::exception_report(error));
