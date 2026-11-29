@@ -1,3 +1,5 @@
+#include "test_utils/thread_scope_factory.hpp"
+
 #include <arcstd/signal/adapter.hpp>
 #include <arcstd/signal/queued_connections.hpp>
 
@@ -47,11 +49,12 @@ auto queued_adapter::fire_text(const std::string& text) -> void
 
 TEST_CASE("queued_connections_run_the_slot_on_another_thread", "[signal]")
 {
+  auto scopes = test_utils::thread_scope_factory{};
   auto adapter = queued_adapter{};
   auto slot_thread = std::thread::id{};
   auto text = std::string{};
   auto called = std::atomic_bool{false};
-  auto connections = queued_connections{};
+  auto connections = queued_connections{scopes};
   adapter.connect_queued(
     &queued_signals::on_text,
     [&](const std::string& received)
@@ -75,10 +78,11 @@ TEST_CASE("queued_connections_run_the_slot_on_another_thread", "[signal]")
 
 TEST_CASE("queued_connections_disconnect_waits_for_the_running_slot", "[signal]")
 {
+  auto scopes = test_utils::thread_scope_factory{};
   auto adapter = queued_adapter{};
   auto started = std::atomic_bool{false};
   auto finished = std::atomic_bool{false};
-  auto connections = queued_connections{};
+  auto connections = queued_connections{scopes};
   adapter.connect_queued(
     &queued_signals::on_notify,
     [&]
@@ -98,9 +102,10 @@ TEST_CASE("queued_connections_disconnect_waits_for_the_running_slot", "[signal]"
 
 TEST_CASE("queued_connections_drop_emissions_after_disconnect", "[signal]")
 {
+  auto scopes = test_utils::thread_scope_factory{};
   auto adapter = queued_adapter{};
   auto calls = std::atomic_int{0};
-  auto connections = queued_connections{};
+  auto connections = queued_connections{scopes};
   adapter.connect_queued(&queued_signals::on_notify, [&] { ++calls; }, connections);
   connections.disconnect();
   adapter.fire_notify();
@@ -109,10 +114,11 @@ TEST_CASE("queued_connections_drop_emissions_after_disconnect", "[signal]")
 
 TEST_CASE("queued_connections_survive_an_emission_after_destruction", "[signal]")
 {
+  auto scopes = test_utils::thread_scope_factory{};
   auto adapter = queued_adapter{};
   auto calls = std::atomic_int{0};
   {
-    auto connections = queued_connections{};
+    auto connections = queued_connections{scopes};
     adapter.connect_queued(&queued_signals::on_notify, [&] { ++calls; }, connections);
   }
   adapter.fire_notify();

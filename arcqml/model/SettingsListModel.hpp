@@ -1,5 +1,6 @@
 #pragma once
 
+#include <arcstd/execution/scope_factory.hpp>
 #include <arcstd/setting/setting_store.hpp>
 #include <arcstd/signal/queued_connections.hpp>
 #include <arcstd/util/non_owning_ptr.hpp>
@@ -106,8 +107,12 @@ public: // Typedefs
   Q_ENUM(Role)
 
 public: // Structors
+  ///
+  /// List the settings of \p settingStore, their changes arrive on a scope of \p scopeFactory.
+  ///
   explicit SettingsListModel(
     std::shared_ptr<arcstd::setting::setting_store> settingStore,
+    arcstd::execution::scope_factory& scopeFactory,
     arcstd::util::non_owning_ptr<QObject> parent = nullptr
   );
   ~SettingsListModel() noexcept override;

@@ -106,10 +106,12 @@ auto getValidatorType(const auto& setting) -> SettingsListModel::ValidatorType
 ///
 SettingsListModel::SettingsListModel(
   std::shared_ptr<arcstd::setting::setting_store> settingStore,
+  arcstd::execution::scope_factory& scopeFactory,
   const arcstd::util::non_owning_ptr<QObject> parent
 )
   : QAbstractListModel{parent}
   , settingStore_{std::move(settingStore)}
+  , connections_{scopeFactory}
 {
   const auto settings = settingStore_->type_erased_settings();
   std::ranges::for_each(

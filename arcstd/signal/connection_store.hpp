@@ -1,5 +1,6 @@
 #pragma once
 
+#include "arcstd/core_export.hpp"
 #include "arcstd/signal/common.hpp"
 
 #include <mutex>
@@ -11,7 +12,7 @@ namespace arcstd::signal
 ///
 /// Keeps connections and disconnects them when destroyed.
 ///
-class connection_store final
+class ARCSTD_CORE_EXPORT connection_store final
 {
   // Variables
   mutable std::mutex mtx_;

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "arcstd/lua_export.hpp"
 #include "arcstd/util/path.hpp"
 
 #include <memory>
@@ -21,7 +22,7 @@ struct state_data;
 /// paths are free again and a script still holding a function gets an error calling it. It waits
 /// for the running script, which may be inside a function.
 ///
-class registration final
+class ARCSTD_LUA_EXPORT registration final
 {
   // Friends
   friend class state;

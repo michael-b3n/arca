@@ -1,5 +1,6 @@
 #pragma once
 
+#include "arcstd/io_export.hpp"
 #include "arcstd/util/bitflags.hpp"
 #include "arcstd/util/non_owning_ptr.hpp"
 
@@ -22,10 +23,10 @@ namespace arcstd::io
 ///
 /// Reads the entries of a ZIP archive.
 ///
-class zip_file_reader final
+class ARCSTD_IO_EXPORT zip_file_reader final
 {
   // Typedefs
-  struct archive_closer final
+  struct ARCSTD_IO_EXPORT archive_closer final
   {
     auto operator()(util::non_owning_ptr<zip> archive) const noexcept -> void;
   };

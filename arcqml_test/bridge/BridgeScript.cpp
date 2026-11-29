@@ -3,6 +3,7 @@
 #include "test_utils/files.hpp"
 #include "test_utils/scripts.hpp"
 #include "test_utils/temp_folder.hpp"
+#include "test_utils/thread_scope_factory.hpp"
 
 #include "arcqml/bridge/BridgeScript.hpp"
 
@@ -65,6 +66,7 @@ namespace
 
 TEST_CASE("BridgeScript_lists_the_scripts_it_loads", "[bridge]")
 {
+  auto scopes = arcstd::test_utils::thread_scope_factory{};
   const auto folder = arcstd::test_utils::temp_folder{"BridgeScript_lists_the_scripts_it_loads"};
   const auto scripts = folder.path() / "scripts";
   std::filesystem::create_directories(scripts);
@@ -72,7 +74,7 @@ TEST_CASE("BridgeScript_lists_the_scripts_it_loads", "[bridge]")
   const auto engine = std::make_shared<arcstd::lua::lua_engine>(
     arcstd::test_utils::make_script_settings(folder.path(), true), arcstd::test_utils::no_bundled
   );
-  auto bridge = BridgeScript{engine};
+  auto bridge = BridgeScript{engine, scopes};
   auto loadingChanged = 0;
   QObject::connect(&bridge, &BridgeScript::loadingChanged, [&] { ++loadingChanged; });
   CHECK_FALSE(loading(bridge));
@@ -94,6 +96,7 @@ TEST_CASE("BridgeScript_lists_the_scripts_it_loads", "[bridge]")
 
 TEST_CASE("BridgeScript_imports_the_files_a_file_dialog_reports", "[bridge]")
 {
+  auto scopes = arcstd::test_utils::thread_scope_factory{};
   const auto folder =
     arcstd::test_utils::temp_folder{"BridgeScript_imports_the_files_a_file_dialog_reports"};
   const auto source = folder.path() / "source";
@@ -102,7 +105,7 @@ TEST_CASE("BridgeScript_imports_the_files_a_file_dialog_reports", "[bridge]")
   const auto engine = std::make_shared<arcstd::lua::lua_engine>(
     arcstd::test_utils::make_script_settings(folder.path(), true), arcstd::test_utils::no_bundled
   );
-  auto bridge = BridgeScript{engine};
+  auto bridge = BridgeScript{engine, scopes};
 
   bridge.importFiles(
     {QUrl::fromLocalFile(QString::fromStdWString((source / "b.lua").wstring())),

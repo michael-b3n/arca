@@ -51,9 +51,12 @@ template<typename T>
 ///
 ///
 SettingBinding::SettingBinding(
-  QString path, QVariant defaultValue, const arcstd::util::non_owning_ptr<QObject> parent
+  QString path,
+  QVariant defaultValue,
+  arcstd::execution::scope_factory& scopeFactory,
+  const arcstd::util::non_owning_ptr<QObject> parent
 )
-  : SettingBinding{std::move(path), std::move(defaultValue), Validator{}, parent}
+  : SettingBinding{std::move(path), std::move(defaultValue), Validator{}, scopeFactory, parent}
 {
 }
 
@@ -63,10 +66,15 @@ SettingBinding::SettingBinding(
   QString path,
   QVariant defaultValue,
   QVariantList available,
+  arcstd::execution::scope_factory& scopeFactory,
   const arcstd::util::non_owning_ptr<QObject> parent
 )
   : SettingBinding{
-      std::move(path), std::move(defaultValue), Validator{std::move(available)}, parent
+      std::move(path),
+      std::move(defaultValue),
+      Validator{std::move(available)},
+      scopeFactory,
+      parent
     }
 {
 }
@@ -78,12 +86,14 @@ SettingBinding::SettingBinding(
   QVariant defaultValue,
   QVariant minimum,
   QVariant maximum,
+  arcstd::execution::scope_factory& scopeFactory,
   const arcstd::util::non_owning_ptr<QObject> parent
 )
   : SettingBinding{
       std::move(path),
       std::move(defaultValue),
       Validator{ValueRange{.minimum = std::move(minimum), .maximum = std::move(maximum)}},
+      scopeFactory,
       parent
     }
 {
@@ -154,12 +164,14 @@ SettingBinding::SettingBinding(
   QString path,
   QVariant defaultValue,
   Validator validator,
+  arcstd::execution::scope_factory& scopeFactory,
   const arcstd::util::non_owning_ptr<QObject> parent
 )
   : QObject{parent}
   , path_{std::move(path)}
   , defaultValue_{std::move(defaultValue)}
   , validator_{std::move(validator)}
+  , connections_{scopeFactory}
 {
   bind();
 }

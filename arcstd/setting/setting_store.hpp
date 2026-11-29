@@ -7,6 +7,7 @@
 #include "arcstd/setting/setting_common.hpp"
 #include "arcstd/setting/setting_type_erased.hpp"
 #include "arcstd/setting/setting_validator.hpp"
+#include "arcstd/setting_export.hpp"
 #include "arcstd/signal/adapter.hpp"
 #include "arcstd/util/contains.hpp"
 #include "arcstd/util/enum.hpp"
@@ -62,7 +63,7 @@ struct setting_store_signals final
 /// Owns the settings and keeps their values in the settings file. It must outlive the settings it
 /// hands out.
 ///
-class setting_store final : public signal::adapter<setting_store_signals>
+class ARCSTD_SETTING_EXPORT setting_store final : public signal::adapter<setting_store_signals>
 {
   // Typedefs
   template<underlying_setting_type_erased_type T>

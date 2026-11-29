@@ -2,6 +2,7 @@
 
 #include "arcqml/util/SettingConversion.hpp"
 
+#include <arcstd/execution/scope_factory.hpp>
 #include <arcstd/setting/setting_store.hpp>
 #include <arcstd/signal/queued_connections.hpp>
 #include <arcstd/util/non_owning_ptr.hpp>
@@ -58,15 +59,20 @@ public: // Structors
   ///
   /// Bind to the setting of the specified path, creating it from the default value if no
   /// setting of that path exists yet. A binding that cannot be established reports the
-  /// default value as value and rejects any write.
+  /// default value as value and rejects any write. Changes of the setting arrive on a scope of
+  /// \p scopeFactory.
   ///
   explicit SettingBinding(
-    QString path, QVariant defaultValue, arcstd::util::non_owning_ptr<QObject> parent = nullptr
+    QString path,
+    QVariant defaultValue,
+    arcstd::execution::scope_factory& scopeFactory,
+    arcstd::util::non_owning_ptr<QObject> parent = nullptr
   );
   explicit SettingBinding(
     QString path,
     QVariant defaultValue,
     QVariantList available,
+    arcstd::execution::scope_factory& scopeFactory,
     arcstd::util::non_owning_ptr<QObject> parent = nullptr
   );
   explicit SettingBinding(
@@ -74,6 +80,7 @@ public: // Structors
     QVariant defaultValue,
     QVariant minimum,
     QVariant maximum,
+    arcstd::execution::scope_factory& scopeFactory,
     arcstd::util::non_owning_ptr<QObject> parent = nullptr
   );
   ~SettingBinding() noexcept override;
@@ -114,6 +121,7 @@ private: // Structors
     QString path,
     QVariant defaultValue,
     Validator validator,
+    arcstd::execution::scope_factory& scopeFactory,
     arcstd::util::non_owning_ptr<QObject> parent
   );
 

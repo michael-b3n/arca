@@ -4,6 +4,7 @@
 #include "arcstd/meta/chrono.hpp"
 #include "arcstd/meta/type_traits.hpp"
 #include "arcstd/setting/setting_common.hpp"
+#include "arcstd/setting_export.hpp"
 #include "arcstd/util/contains.hpp"
 #include "arcstd/util/log.hpp"
 
@@ -51,7 +52,7 @@ concept type_erased_validator_param_requirement =
 ///
 /// Base of the validators, it tells the setting that its validator changed.
 ///
-class setting_validator_connector
+class ARCSTD_SETTING_EXPORT setting_validator_connector
 {
   // Variables
   std::function<void()> on_changed_{nullptr};

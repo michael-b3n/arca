@@ -47,10 +47,12 @@ BridgeSettings* BridgeSettings::create([[maybe_unused]] QQmlEngine* qmlEngine, Q
 ///
 BridgeSettings::BridgeSettings(
   std::shared_ptr<arcstd::setting::setting_store> settingStore,
+  arcstd::execution::scope_factory& scopeFactory,
   const arcstd::util::non_owning_ptr<QObject> parent
 )
   : QObject{parent}
   , settingStore_{std::move(settingStore)}
+  , scopeFactory_{&scopeFactory}
 {
   if(instance_ != nullptr)
   {
@@ -89,7 +91,9 @@ bool BridgeSettings::contains(const QString& path) const
 SettingBinding* BridgeSettings::binding(const QString& path, const QVariant& defaultValue)
 {
   return bindingOf(
-    path, defaultValue, [&] { return std::make_unique<SettingBinding>(path, defaultValue); }
+    path,
+    defaultValue,
+    [&] { return std::make_unique<SettingBinding>(path, defaultValue, *scopeFactory_); }
   );
 }
 
@@ -102,7 +106,7 @@ SettingBinding* BridgeSettings::binding(
   return bindingOf(
     path,
     defaultValue,
-    [&] { return std::make_unique<SettingBinding>(path, defaultValue, available); }
+    [&] { return std::make_unique<SettingBinding>(path, defaultValue, available, *scopeFactory_); }
   );
 }
 
@@ -118,7 +122,10 @@ SettingBinding* BridgeSettings::binding(
   return bindingOf(
     path,
     defaultValue,
-    [&] { return std::make_unique<SettingBinding>(path, defaultValue, minimum, maximum); }
+    [&]
+    {
+      return std::make_unique<SettingBinding>(path, defaultValue, minimum, maximum, *scopeFactory_);
+    }
   );
 }
 

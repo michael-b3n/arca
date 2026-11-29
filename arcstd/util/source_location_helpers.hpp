@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <source_location>
 #include <string_view>
 
@@ -13,9 +14,12 @@ namespace arcstd::util
   -> std::string_view
 {
   const std::string_view func_name = loc.function_name();
-  const auto last_braces_pos = func_name.find_first_of('(');
+  // Skips clang's unnamed scopes like "(anonymous namespace)", they follow a "::"
+  const auto name_end = std::ranges::adjacent_find(
+    func_name, [](const char c, const char next) { return c != ':' && next == '('; }
+  );
   const std::string_view func_name_without_braces =
-    (last_braces_pos != std::string_view::npos) ? func_name.substr(0, last_braces_pos) : func_name;
+    (name_end != func_name.end()) ? std::string_view{func_name.begin(), name_end + 1} : func_name;
   const auto colon_pos = func_name_without_braces.find_last_of(':');
   const std::string_view pretty_func_name = (colon_pos != std::string_view::npos)
                                               ? func_name_without_braces.substr(colon_pos + 1)

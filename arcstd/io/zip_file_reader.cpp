@@ -130,6 +130,7 @@ zip_file_reader::zip_file_reader(
   , zip_handle_{nullptr}
 {
   zip_error_t error;
+  zip_error_init(&error);
   auto* source =
     zip_source_buffer_create(data.data(), static_cast<zip_uint64_t>(data.size()), 0, &error);
   if(source == nullptr)
@@ -144,12 +145,13 @@ zip_file_reader::zip_file_reader(
 #else
   const int flags = ZIP_RDONLY | ZIP_CHECKCONS;
 #endif
-  zip_handle_.reset(zip_open_from_source(source, flags, &error)); // takes ownership of source
+  zip_handle_.reset(zip_open_from_source(source, flags, &error)); // owns source on success
   if(zip_handle_ == nullptr)
   {
     const auto* const msg = zip_error_strerror(&error);
     LOG_ERROR("failed to open zip archive from memory buffer: error=\"{}\"", msg);
     zip_error_fini(&error);
+    zip_source_free(source);
   }
   else if(!password_.empty())
   {

@@ -3,19 +3,21 @@
 [![CI](https://github.com/michael-b3n/arca/actions/workflows/ci.yml/badge.svg)](https://github.com/michael-b3n/arca/actions/workflows/ci.yml)
 [![Coverage](https://codecov.io/gh/michael-b3n/arca/graph/badge.svg)](https://codecov.io/gh/michael-b3n/arca)
 
-arca is a foundation for scriptable desktop applications in C++26. It holds what such an
-application needs besides its own domain: settings that are validated and kept in a settings file,
-Lua scripts that extend the application and the services they use (a cache that outlives the run,
-web requests), logging, work on a thread pool and signals between objects. The QML module `ArcQml`
-binds these to a Qt Quick interface: settings, scripts and logs, plus controls, styles and shapes.
+arca is a foundation for scriptable desktop applications in C++26. It provides what such an
+application needs besides its own domain:
 
-The general helpers below them (type traits, math, string and enum utilities) serve applications
-and games alike. Code that belongs to one application stays there: arca knows no domain.
+- settings that are validated and saved in a settings file
+- Lua scripts that extend the application, with a cache that outlives the run and web requests
+- logging, signals between objects, and work on the threads of the application
 
-## Targets
+The QML module `ArcQml` binds these to a Qt Quick interface (settings, scripts and logs) and adds
+controls, styles and shapes. The general helpers (type traits, math, string and enum utilities)
+know no domain, code that belongs to one application stays in it.
 
-Each area of `arcstd` is a folder, a namespace and a static library. A library links the ones it
-builds on, so a project takes only what it uses:
+## Libraries
+
+Each area of `arcstd` is a folder and a namespace. The areas form six libraries, each links the ones
+it builds on, so a project takes only what it uses:
 
 ```
 core ─┬─ io
@@ -25,38 +27,23 @@ core ─┬─ io
 
 | Library | Areas | Main components | Third party |
 |---|---|---|---|
-| `arca::core` | `util`, `meta`, `math`, `signal`, `execution`, `system` | `log`, `exception`, `enum`; `signal::adapter`; `execution::scope` runs work on the thread pool | spdlog, magic_enum, Boost, beman.execution |
+| `arca::core` | `util`, `meta`, `math`, `signal`, `execution`, `system` | `log`, `exception`, `enum`; `signal::adapter` and `queued_connections`; the interfaces `execution::scope` and `scope_factory` | spdlog, magic_enum, Boost |
 | `arca::io` | `io` | `csv_reader`, `zip_file_reader` | libzip, rapidcsv |
-| `arca::setting` | `setting` | `setting_store` owns the settings and keeps them in the settings file, `setting` and its validators | Boost.PropertyTree |
+| `arca::setting` | `setting` | `setting_store` owns the settings and saves them, `setting` and its validators | Boost.PropertyTree |
 | `arca::lua` | `lua` | `lua_engine` runs the bundled and the user scripts, `value` and `value_cast` convert between C++ and Lua | Lua, sol2 |
-| `arca::cache` | `cache` | `cache_store`, text values of the scripts beyond the run, `cache.get` in Lua | SQLite |
-| `arca::web` | `web` | `web_fetcher`, web pages for the scripts, `web.fetch` in Lua | libcurl, Boost.URL |
+| `arca::cache` | `cache` | `cache_store` keeps text values of the scripts beyond the run, `cache.get` in Lua | SQLite |
+| `arca::web` | `web` | `web_fetcher` fetches web pages for the scripts, `web.fetch` in Lua | libcurl, Boost.URL |
 | `arca::arcstd` | all | all libraries above | |
 
-Headers are included as `<arcstd/<area>/...>`. A helper names the types it hands out as aliases,
-e.g. `setting_store::validator_type<T>`.
-
-Only the Boost headers and magic_enum reach the public headers, the other third party libraries
-stay private. Private headers lie in the `detail` folder of their area, are not installed and
-refuse to be included without `ARCSTD_INTERNAL`.
-
-The other targets, not installed, only with `add_subdirectory`:
-
-| Target | Builds | Links |
-|---|---|---|
-| `ArcQml` | static library of the QML module `ArcQml` from `arcqml`: its C++ types, controls, styles and shapes, for code that uses them | `arca::lua`, Qt Quick |
-| `ArcQmlplugin` | static plugin of the module, an application links it so QML finds `import ArcQml` | `ArcQml` |
-| `arcstd_test_utils` | test helpers of `arcstd_test/test_utils`, also for the tests of projects built on arca, e.g. `"test_utils/temp_folder.hpp"` | Catch2, `arca::arcstd` |
-| `arcstd_test` | tests of the public headers, built like a project on arca | `arcstd_test_utils` |
-| `arcstd_private_test` | tests of the internals in `arcstd_test/private`, with the private headers | `arcstd_test_utils`, `arcstd_internals` |
-| `arcqml_test` | tests of the C++ types of ArcQml that need no window, under a `QCoreApplication`, with helpers of their own in `arcqml_test/qml_test_utils`; not in the static and coverage builds | `arcstd_test_utils`, `ArcQml` |
-
-The tests and `arcstd_test_utils` are built with `ARCA_BUILD_TESTS`, on by default when arca is the
-top level project, as is `ARCA_INSTALL`, which installs the libraries as the package `arca`.
+Headers are included as `<arcstd/<area>/...>`. Only the Boost headers and magic_enum reach the
+public headers, the other third party libraries stay inside the libraries. Private headers lie in
+the `detail` folder of their area. They are not installed, and without `ARCSTD_INTERNAL`, which
+only arcstd and its private tests define, they stop the compile: a project that builds arca from
+its sources sees them on its include path too.
 
 ## Use in a project
 
-As subdirectory, e.g. a git submodule:
+As a subdirectory, e.g. a git submodule:
 
 ```cmake
 add_subdirectory(arca)
@@ -70,18 +57,78 @@ find_package(arca REQUIRED)
 target_link_libraries(app PRIVATE arca::lua)
 ```
 
-The libraries are static only and belong in the executable: in a DLL the process would hang at its
-end, joining the thread pool after Windows ended its threads. They pass the third party libraries
-they use on to the link of the application. By default those are the shared libraries of MSYS2, as
-is the C++ runtime of MinGW: an application ships their DLLs beside itself. For a single
-executable, build arca with `ARCA_STATIC_DEPENDENCIES=ON` and link the application with `-static`:
-the third party libraries are then their static ones, spdlog header only, and the executable loads
-DLLs of Windows only. An installed arca keeps that choice. Qt is the application's: a static ArcQml
-needs a static Qt.
+The other targets are not installed:
 
-A static C++ runtime alone (`-static-libgcc -static-libstdc++`) pays only if the application loads
-no other C++ DLL. Qt, spdlog and the like bring the runtime as DLL anyway, and next to them an own
-copy of the runtime and its unwinder lets exceptions between the two end the program.
+| Target | What it is |
+|---|---|
+| `ArcQml` | static library of the QML module `ArcQml`: its C++ types, controls, styles and shapes; links `arca::lua` and Qt Quick |
+| `ArcQmlplugin` | static plugin of the module, an application links it so QML finds `import ArcQml` |
+| `arcstd_test_utils` | test helpers of `arcstd_test/test_utils`, also for the tests of projects on arca, e.g. `"test_utils/temp_folder.hpp"` |
+
+### Threads
+
+arcstd runs no threads of its own. Work goes into an `execution::scope`, which the application
+implements on its execution library, e.g. std::execution, and hands out through its
+`execution::scope_factory`. `signal::queued_connections` and the types of ArcQml take the factory
+in their constructor and make a scope of their own, which they stop before what the work uses goes.
+
+A scope runs its work on another thread, gives an exception of the work to the error handler, drops
+the work launched after a stop or not started by then, and waits for the running work when it
+stops or is destroyed. With std::execution it is a `counting_scope`:
+
+```cpp
+class parallel_scope final : public arcstd::execution::scope
+{
+  std::execution::counting_scope scope_;
+
+public:
+  ~parallel_scope() noexcept override { stop(); }
+
+  auto launch(work_type work, error_handler_type on_error) -> void override
+  {
+    namespace ex = std::execution;
+    ex::spawn(
+      ex::schedule(ex::get_parallel_scheduler()) | ex::then(std::move(work)) |
+        ex::upon_error([on_error = std::move(on_error)](std::exception_ptr e) mutable noexcept
+                       { if(on_error) on_error(e); }),
+      scope_.get_token());
+  }
+
+  auto stop() noexcept -> void override
+  {
+    scope_.request_stop();
+    std::this_thread::sync_wait(scope_.join());
+  }
+};
+```
+
+The factory outlives the scopes it made. A thread pool kept in a static of a DLL hangs the process
+at its end, Windows ends the threads before it destroys the statics of a DLL: there, the pool
+belongs to an object that `main` destroys. The tests of arca run their work on
+`test_utils::thread_scope_factory`.
+
+### Linking
+
+| Option | Default | Effect |
+|---|---|---|
+| `BUILD_SHARED_LIBS` | `OFF` | build the libraries as DLLs |
+| `ARCA_SHARED_LIBS` | not set | the same for arca alone, in a project that includes it |
+| `ARCA_STATIC_DEPENDENCIES` | `OFF` | take the static libraries of the third party libraries |
+| `ARCA_BUILD_TESTS` | on as top level project | build the tests and `arcstd_test_utils` |
+| `ARCA_INSTALL` | on as top level project | install the libraries as the CMake package `arca` |
+| `ARCA_COVERAGE` | `OFF` | instrument arcstd and its tests for coverage, see `gcc-coverage` |
+
+A DLL (`libarcstd_<name>.dll`) exports the public classes and functions only, its third party
+libraries stay inside. The application ships the DLLs beside itself, `install` puts them in `bin`.
+
+A static library passes its third party libraries on to the link of the application. By default
+those are the DLLs of MSYS2, as is the C++ runtime of MinGW, and the application ships them as well.
+For a single executable, build arca static with `ARCA_STATIC_DEPENDENCIES=ON` and link the
+application with `-static`: it then loads DLLs of Windows only. An installed arca keeps these
+choices. A static ArcQml needs a static Qt for that.
+
+Keep the C++ runtime a DLL in any other case: next to the C++ DLLs of arca, Qt or spdlog, a static
+copy of the runtime ends the program once an exception passes between them.
 
 `configure_embedded_scripts` of `tools/cmake` compiles Lua scripts into a library with `#embed`.
 
@@ -95,23 +142,29 @@ cmake --build --preset gcc-release
 ctest --preset gcc-release
 ```
 
-`gcc-release-static` links the tests fully static, they also check that they load DLLs of Windows
-only; it leaves `arcqml_test` out, the Qt of MSYS2 has DLLs only. All presets build into `build`,
-`--fresh` replaces the configuration of the previous one. The target
-`all_verify_interface_header_sets` compiles each public header on its own, the target `install`
-installs into `install/<preset>`.
+| Preset | Builds |
+|---|---|
+| `gcc-debug`, `gcc-release`, `clang-debug`, `clang-release` | static libraries |
+| `gcc-release-shared` | the libraries as DLLs |
+| `gcc-release-static` | static libraries, tests linked with `-static`, which check that they load DLLs of Windows only |
+| `gcc-coverage` | debug build with coverage, `gcovr` in the repository root then reports the lines of arcstd the tests run, CI sends it to Codecov |
 
-`gcc-coverage` builds arcstd and its tests with the coverage instrumentation of GCC, ArcQml is left
-out. After its tests, `gcovr` in the repository root reports the lines of arcstd they run, as set
-in `gcovr.cfg`. CI sends the report to Codecov, which shows it in the badge above.
+All presets build into `build`, with the executables and DLLs in `build/bin`; `--fresh` replaces the
+configuration of the previous preset. The target `install` installs into `install/<preset>`, the
+target `all_verify_interface_header_sets` compiles each public header on its own.
 
-A test file tests one object, at the path of its source: `arcstd_test/io/csv_reader.cpp` tests
-`arcstd/io/csv_reader.hpp`, the private ones in `arcstd_test/private`. A test is named
-`<object>_<what it does>` in snake_case, e.g. `csv_reader_reads_a_file`, a type of ArcQml keeps its
-name, e.g. `SettingBinding_binds_the_value_to_the_setting`. Its tag is its area, e.g. `[io]`.
-Cases share a setup in a `SECTION`, a test for several types is a `TEMPLATE_LIST_TEST_CASE`, and a
-check that throws names the exception with `CHECK_THROWS_AS`. ctest lists the tests before it runs
-them.
+| Test target | Tests | Left out of |
+|---|---|---|
+| `arcstd_test` | the public headers, built like a project on arca | |
+| `arcstd_private_test` | the internals in `arcstd_test/private`, with the private headers | the shared build, its DLLs export no internals |
+| `arcqml_test` | the C++ types of ArcQml that need no window, under a `QCoreApplication` | the static and coverage builds |
+
+A test file tests one object and lies at the path of its source: `arcstd_test/io/csv_reader.cpp`
+tests `arcstd/io/csv_reader.hpp`. A test is named `<object>_<what it does>`, e.g.
+`csv_reader_reads_a_file`, a type of ArcQml keeps its name, e.g.
+`SettingBinding_binds_the_value_to_the_setting`, and its tag is its area, e.g. `[io]`. Cases share a
+setup in a `SECTION`, a test of several types is a `TEMPLATE_LIST_TEST_CASE`, and a check that
+throws names the exception with `CHECK_THROWS_AS`.
 
 ## License
 

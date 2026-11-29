@@ -1,5 +1,7 @@
 #pragma once
 
+#include "arcstd/core_export.hpp"
+
 #include <filesystem>
 
 namespace arcstd::system
@@ -8,7 +10,7 @@ namespace arcstd::system
 ///
 /// Places of the file system the app uses.
 ///
-struct filesystem final
+struct ARCSTD_CORE_EXPORT filesystem final
 {
   ///
   /// \return the path of the running executable
