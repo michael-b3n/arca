@@ -19,7 +19,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Saves the packages of MSYS2 once, the jobs after it restore them and race no other job to save them
+  msys2:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up MSYS2
+        uses: ./.github/actions/setup-msys2
+
   build:
+    needs: msys2
     runs-on: windows-latest
     timeout-minutes: 60
     strategy:
@@ -40,6 +54,7 @@ jobs:
 
   # The lines of arcstd the tests run, Codecov shows them in the badge of the README
   coverage:
+    needs: msys2
     runs-on: windows-latest
     timeout-minutes: 60
     permissions:
