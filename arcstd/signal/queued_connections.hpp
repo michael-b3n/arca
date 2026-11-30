@@ -1,6 +1,5 @@
 #pragma once
 
-#include "arcstd/core_export.hpp"
 #include "arcstd/execution/scope.hpp"
 #include "arcstd/execution/scope_factory.hpp"
 #include "arcstd/signal/common.hpp"
@@ -26,7 +25,7 @@ namespace arcstd::signal
 /// \warning Must be disconnected or destroyed before its scope factory.
 /// \see adapter::connect_queued and adapter::connect_queued_extended
 ///
-class ARCSTD_CORE_EXPORT queued_connections final
+class queued_connections final
 {
   // Typedefs
   ///

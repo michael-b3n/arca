@@ -5,7 +5,6 @@
 #
 include(arca-dependencies)
 include(embedded_scripts)
-include(GenerateExportHeader)
 # sol2 3.5 is made for Lua 5.1 to 5.4, arca-dependencies takes lua5.4: the unversioned MSYS2
 # package already ships 5.5.
 find_package(sol2 3.5 REQUIRED)
@@ -15,11 +14,11 @@ set(ARCSTD_PRIVATE_LIBRARIES "")
 
 #
 # Define the library arcstd_<name> of the folders AREAS, linking the arcstd libraries DEPENDS names
-# and the PUBLIC_LIBRARIES. It is a DLL with BUILD_SHARED_LIBS, which exports what the macro
-# ARCSTD_<NAME>_EXPORT of the generated header arcstd/<name>_export.hpp marks. The detail folder of
-# an area holds its private headers, they are not installed. PRIVATE_LIBRARIES are what only the
-# sources and the private headers need: a static library passes them on to the link of the users,
-# header only ones stay out of the installed package.
+# and the PUBLIC_LIBRARIES. It is a DLL with BUILD_SHARED_LIBS, which exports all its symbols. The
+# detail folder of an area holds its private headers, they are not installed: what they declare is
+# internal. PRIVATE_LIBRARIES are what only the sources and the private headers need: a static
+# library passes them on to the link of the users, header only ones stay out of the installed
+# package.
 #
 function(add_arcstd_library name)
   cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "AREAS;DEPENDS;PUBLIC_LIBRARIES;PRIVATE_LIBRARIES")
@@ -46,15 +45,9 @@ function(add_arcstd_library name)
   set(target arcstd_${name})
   add_library(${target})
   add_library(arca::${name} ALIAS ${target})
-  set(export_dir ${CMAKE_CURRENT_BINARY_DIR}/include)
-  set(export_header ${export_dir}/arcstd/${name}_export.hpp)
-  generate_export_header(${target} BASE_NAME arcstd_${name} EXPORT_FILE_NAME ${export_header})
-  # The export header is a file set of its own, a build folder may lie in the sources.
   target_sources(${target}
     PRIVATE ${sources} ${private_headers}
-    PUBLIC
-      FILE_SET HEADERS BASE_DIRS ${PROJECT_SOURCE_DIR} FILES ${headers}
-      FILE_SET export_header TYPE HEADERS BASE_DIRS ${export_dir} FILES ${export_header}
+    PUBLIC FILE_SET HEADERS BASE_DIRS ${PROJECT_SOURCE_DIR} FILES ${headers}
   )
   target_compile_features(${target} PUBLIC cxx_std_26)
   target_compile_definitions(${target} PUBLIC $<$<PLATFORM_ID:Windows>:NOMINMAX>)
@@ -62,14 +55,17 @@ function(add_arcstd_library name)
     PUBLIC ${depends} ${arg_PUBLIC_LIBRARIES}
     PRIVATE ${arg_PRIVATE_LIBRARIES}
   )
-  # The target all_verify_interface_header_sets compiles each public header on its own. Hidden by
-  # default, a DLL exports what the macros mark on every platform.
+  # The target all_verify_interface_header_sets compiles each public header on its own. A DLL
+  # exports the symbols of its sources, those of the third party libraries it links stay inside.
   set_target_properties(${target} PROPERTIES
     EXPORT_NAME ${name}
     VERIFY_INTERFACE_HEADER_SETS ON
-    CXX_VISIBILITY_PRESET hidden
-    VISIBILITY_INLINES_HIDDEN ON
+    WINDOWS_EXPORT_ALL_SYMBOLS ON
   )
+  # lld has no --exclude-libs, a DLL it links exports the static third party libraries too.
+  if(MINGW AND NOT CMAKE_LINKER_TYPE STREQUAL "LLD")
+    target_link_options(${target} PRIVATE LINKER:--exclude-libs,ALL)
+  endif()
 
   set(ARCSTD_TARGETS ${ARCSTD_TARGETS} ${target} PARENT_SCOPE)
   set(ARCSTD_PRIVATE_LIBRARIES ${ARCSTD_PRIVATE_LIBRARIES} ${arg_PRIVATE_LIBRARIES} PARENT_SCOPE)
@@ -134,7 +130,6 @@ if(ARCA_INSTALL)
   install(TARGETS ${ARCSTD_TARGETS} arcstd magic_enum
     EXPORT arca_targets
     FILE_SET HEADERS
-    FILE_SET export_header
   )
   install(EXPORT arca_targets
     NAMESPACE arca::
@@ -150,9 +145,8 @@ if(ARCA_INSTALL)
   )
 endif()
 
-# arcstd for the tests of its internals, with the private headers and what they need. Static only:
-# a DLL exports the interface, not the internals.
-if(ARCA_BUILD_TESTS AND NOT BUILD_SHARED_LIBS)
+# arcstd for the tests of its internals, with the private headers and what they need.
+if(ARCA_BUILD_TESTS)
   add_library(arcstd_internals INTERFACE)
   target_link_libraries(arcstd_internals INTERFACE ${ARCSTD_TARGETS} ${ARCSTD_PRIVATE_LIBRARIES})
 endif()

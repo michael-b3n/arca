@@ -1,7 +1,5 @@
 #pragma once
 
-#include "arcstd/core_export.hpp"
-
 #include <exception>
 #include <format>
 #include <source_location>
@@ -15,7 +13,7 @@ namespace arcstd::util
 ///
 /// Exception of arcstd, it keeps where it was thrown and the stack trace.
 ///
-class ARCSTD_CORE_EXPORT exception : public std::runtime_error
+class exception : public std::runtime_error
 {
 public: // Structors
   explicit exception(
@@ -44,12 +42,12 @@ protected: // Variables
 /// \return the report of the exception being handled: its message and, of an util::exception, its
 /// location and stack trace. Empty without the memory for it, so noexcept functions may report.
 ///
-[[nodiscard]] ARCSTD_CORE_EXPORT auto exception_report() noexcept -> std::string;
+[[nodiscard]] auto exception_report() noexcept -> std::string;
 
 ///
 /// \return the report of \p error, as exception_report() tells the exception being handled
 ///
-[[nodiscard]] ARCSTD_CORE_EXPORT auto exception_report(const std::exception_ptr& error) noexcept
+[[nodiscard]] auto exception_report(const std::exception_ptr& error) noexcept
   -> std::string;
 
 } // namespace arcstd::util

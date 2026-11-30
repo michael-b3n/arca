@@ -118,8 +118,9 @@ belongs to an object that `main` destroys. The tests of arca run their work on
 | `ARCA_INSTALL` | on as top level project | install the libraries as the CMake package `arca` |
 | `ARCA_COVERAGE` | `OFF` | instrument arcstd and its tests for coverage, see `gcc-coverage` |
 
-A DLL (`libarcstd_<name>.dll`) exports the public classes and functions only, its third party
-libraries stay inside. The application ships the DLLs beside itself, `install` puts them in `bin`.
+A DLL (`libarcstd_<name>.dll`) exports all the symbols of arcstd, its third party libraries stay
+inside. The private headers in the `detail` folders are not installed, what they declare is
+internal. The application ships the DLLs beside itself, `install` puts them in `bin`.
 
 A static library passes its third party libraries on to the link of the application. By default
 those are the DLLs of MSYS2, as is the C++ runtime of MinGW, and the application ships them as well.
@@ -156,7 +157,7 @@ target `all_verify_interface_header_sets` compiles each public header on its own
 | Test target | Tests | Left out of |
 |---|---|---|
 | `arcstd_test` | the public headers, built like a project on arca | |
-| `arcstd_private_test` | the internals in `arcstd_test/private`, with the private headers | the shared build, its DLLs export no internals |
+| `arcstd_private_test` | the internals in `arcstd_test/private`, with the private headers | |
 | `arcqml_test` | the C++ types of ArcQml that need no window, under a `QCoreApplication` | the static and coverage builds |
 
 A test file tests one object and lies at the path of its source: `arcstd_test/io/csv_reader.cpp`
