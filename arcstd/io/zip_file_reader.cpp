@@ -87,9 +87,10 @@ zip_file_reader::zip_file_reader(
   , zip_handle_{nullptr}
 {
   int error_code = 0;
-#ifndef ARCSTD_DEBUG
+#ifdef NDEBUG
   const int flags = ZIP_RDONLY;
 #else
+  // A debug build checks the consistency of the archive, which takes its time.
   const int flags = ZIP_RDONLY | ZIP_CHECKCONS;
 #endif
   zip_handle_.reset(zip_open(zip_path.string().c_str(), flags, &error_code));
@@ -140,9 +141,10 @@ zip_file_reader::zip_file_reader(
     zip_error_fini(&error);
     return;
   }
-#ifndef ARCSTD_DEBUG
+#ifdef NDEBUG
   const int flags = ZIP_RDONLY;
 #else
+  // A debug build checks the consistency of the archive, which takes its time.
   const int flags = ZIP_RDONLY | ZIP_CHECKCONS;
 #endif
   zip_handle_.reset(zip_open_from_source(source, flags, &error)); // owns source on success

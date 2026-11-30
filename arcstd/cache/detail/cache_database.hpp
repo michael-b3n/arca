@@ -1,9 +1,5 @@
 #pragma once
 
-#ifndef ARCSTD_INTERNAL
-  #error "private header of arcstd"
-#endif
-
 #include "arcstd/util/non_owning_ptr.hpp"
 
 #include <filesystem>

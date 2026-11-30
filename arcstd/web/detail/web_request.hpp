@@ -1,9 +1,5 @@
 #pragma once
 
-#ifndef ARCSTD_INTERNAL
-  #error "private header of arcstd"
-#endif
-
 #include <expected>
 #include <string>
 #include <string_view>

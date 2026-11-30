@@ -1,9 +1,5 @@
 #pragma once
 
-#ifndef ARCSTD_INTERNAL
-  #error "private header of arcstd"
-#endif
-
 #include "arcstd/meta/chrono.hpp"
 #include "arcstd/meta/contains.hpp"
 #include "arcstd/util/enum.hpp"

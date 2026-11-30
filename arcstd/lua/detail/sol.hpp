@@ -1,9 +1,5 @@
 #pragma once
 
-#ifndef ARCSTD_INTERNAL
-  #error "private header of arcstd"
-#endif
-
 // sol2 reads its configuration while being included, every translation unit has to see the same
 // one.
 #ifdef SOL_HPP

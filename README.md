@@ -37,9 +37,9 @@ core ─┬─ io
 
 Headers are included as `<arcstd/<area>/...>`. Only the Boost headers and magic_enum reach the
 public headers, the other third party libraries stay inside the libraries. Private headers lie in
-the `detail` folder of their area. They are not installed, and without `ARCSTD_INTERNAL`, which
-only arcstd and its private tests define, they stop the compile: a project that builds arca from
-its sources sees them on its include path too.
+the `detail` folder of their area and are not installed, a project that builds arca from its
+sources reaches them nonetheless. A public header must include none of them, the configure fails
+if it does.
 
 ## Use in a project
 

@@ -36,6 +36,13 @@ function(add_arcstd_library name)
   endforeach()
   list(TRANSFORM arg_DEPENDS PREPEND arcstd_ OUTPUT_VARIABLE depends)
 
+  foreach(header IN LISTS headers)
+    file(STRINGS ${header} private_includes REGEX "#include .arcstd/[a-z_]+/detail/")
+    if(private_includes)
+      message(FATAL_ERROR "the public header ${header} includes a private one: ${private_includes}")
+    endif()
+  endforeach()
+
   set(target arcstd_${name})
   add_library(${target})
   add_library(arca::${name} ALIAS ${target})
@@ -50,21 +57,13 @@ function(add_arcstd_library name)
       FILE_SET export_header TYPE HEADERS BASE_DIRS ${export_dir} FILES ${export_header}
   )
   target_compile_features(${target} PUBLIC cxx_std_26)
-  target_compile_definitions(${target}
-    PRIVATE ARCSTD_INTERNAL $<$<CONFIG:Debug>:ARCSTD_DEBUG>
-    PUBLIC $<$<PLATFORM_ID:Windows>:NOMINMAX>
-  )
-  # Static, the export macros are empty for the library and for its users.
-  if(NOT BUILD_SHARED_LIBS)
-    string(TOUPPER ${name} name_upper)
-    target_compile_definitions(${target} PUBLIC ARCSTD_${name_upper}_STATIC_DEFINE)
-  endif()
+  target_compile_definitions(${target} PUBLIC $<$<PLATFORM_ID:Windows>:NOMINMAX>)
   target_link_libraries(${target}
     PUBLIC ${depends} ${arg_PUBLIC_LIBRARIES}
     PRIVATE ${arg_PRIVATE_LIBRARIES}
   )
-  # The target all_verify_interface_header_sets compiles each public header on its own: none may
-  # include a private one. Hidden by default, a DLL exports what the macros mark on every platform.
+  # The target all_verify_interface_header_sets compiles each public header on its own. Hidden by
+  # default, a DLL exports what the macros mark on every platform.
   set_target_properties(${target} PROPERTIES
     EXPORT_NAME ${name}
     VERIFY_INTERFACE_HEADER_SETS ON
@@ -155,6 +154,5 @@ endif()
 # a DLL exports the interface, not the internals.
 if(ARCA_BUILD_TESTS AND NOT BUILD_SHARED_LIBS)
   add_library(arcstd_internals INTERFACE)
-  target_compile_definitions(arcstd_internals INTERFACE ARCSTD_INTERNAL)
   target_link_libraries(arcstd_internals INTERFACE ${ARCSTD_TARGETS} ${ARCSTD_PRIVATE_LIBRARIES})
 endif()

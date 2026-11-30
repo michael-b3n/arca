@@ -1,9 +1,5 @@
 #pragma once
 
-#ifndef ARCSTD_INTERNAL
-  #error "private header of arcstd"
-#endif
-
 #include "arcstd/lua/detail/sol.hpp"
 #include "arcstd/lua/function.hpp"
 #include "arcstd/lua/registration.hpp"
