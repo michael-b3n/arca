@@ -18,7 +18,7 @@ property_node::property_node(std::shared_ptr<property_tree> tree, std::string pa
 {
   if(path_.empty())
   {
-    throw util::exception("property node without path");
+    throw util::exception{"invalid property path: empty"};
   }
 }
 
