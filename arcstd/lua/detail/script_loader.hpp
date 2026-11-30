@@ -1,9 +1,5 @@
 #pragma once
 
-#ifndef ARCSTD_INTERNAL
-  #error "private header of arcstd"
-#endif
-
 #include "arcstd/lua/detail/state_owner.hpp"
 #include "arcstd/lua/lua_engine.hpp"
 #include "arcstd/util/path.hpp"

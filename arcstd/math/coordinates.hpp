@@ -24,7 +24,7 @@ public: // Typedefs
 
 public: // Static interface
   ///
-  /// Get the distance between two coordinates.
+  /// Get the distance between two coordinates in the Euclidean metric.
   /// \return distance between `first` and `second`
   ///
   [[nodiscard]] static constexpr auto distance(const coordinates& first, const coordinates& second)
@@ -43,21 +43,28 @@ public: // Accessors
   /// \return coordinate `x`
   ///
   [[nodiscard]] constexpr auto x() const -> value_type
-    requires(D == 1 || D == 2 || D == 3);
+    requires(D == 1 || D == 2 || D == 3 || D == 4);
 
   ///
   /// Get the coordinates value `y`.
   /// \return coordinate `y`
   ///
   [[nodiscard]] constexpr auto y() const -> value_type
-    requires(D == 2 || D == 3);
+    requires(D == 2 || D == 3 || D == 4);
 
   ///
   /// Get the coordinates value `z`.
   /// \return coordinate `z`
   ///
   [[nodiscard]] constexpr auto z() const -> value_type
-    requires(D == 3);
+    requires(D == 3 || D == 4);
+
+  ///
+  /// Get the coordinates value `w`.
+  /// \return coordinate `w`
+  ///
+  [[nodiscard]] constexpr auto w() const -> value_type
+    requires(D == 4);
 
   ///
   /// Get the coordinates value of the defined dimension number.
@@ -134,7 +141,7 @@ constexpr coordinates<ValueType, D>::coordinates(std::array<value_type, D> coord
 ///
 template<typename ValueType, std::size_t D>
 constexpr auto coordinates<ValueType, D>::x() const -> value_type
-  requires(D == 1 || D == 2 || D == 3)
+  requires(D == 1 || D == 2 || D == 3 || D == 4)
 {
   return axis_value(0);
 }
@@ -143,7 +150,7 @@ constexpr auto coordinates<ValueType, D>::x() const -> value_type
 ///
 template<typename ValueType, std::size_t D>
 constexpr auto coordinates<ValueType, D>::y() const -> value_type
-  requires(D == 2 || D == 3)
+  requires(D == 2 || D == 3 || D == 4)
 {
   return axis_value(1);
 }
@@ -152,9 +159,18 @@ constexpr auto coordinates<ValueType, D>::y() const -> value_type
 ///
 template<typename ValueType, std::size_t D>
 constexpr auto coordinates<ValueType, D>::z() const -> value_type
-  requires(D == 3)
+  requires(D == 3 || D == 4)
 {
   return axis_value(2);
+}
+
+///
+///
+template<typename ValueType, std::size_t D>
+constexpr auto coordinates<ValueType, D>::w() const -> value_type
+  requires(D == 4)
+{
+  return axis_value(3);
 }
 
 ///

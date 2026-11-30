@@ -1,6 +1,7 @@
 #pragma once
 
 #include "arcstd/execution/scope.hpp"
+#include "arcstd/execution/scope_factory.hpp"
 #include "arcstd/signal/common.hpp"
 #include "arcstd/signal/connection_store.hpp"
 
@@ -17,9 +18,11 @@ namespace arcstd::signal
 {
 
 ///
-/// Connections to signals whose slots run on the thread pool instead of on the emitting thread,
-/// possibly several at the same time. The connections end with this object or on disconnect.
-/// No slot connected through it runs once disconnect returned, a slot queued by then is dropped.
+/// Connections to signals whose slots run in a scope of the application instead of on the emitting
+/// thread, possibly several at the same time. The connections end with this object or on
+/// disconnect. No slot connected through it runs once disconnect returned, a slot queued by then is
+/// dropped.
+/// \warning Must be disconnected or destroyed before its scope factory.
 /// \see adapter::connect_queued and adapter::connect_queued_extended
 ///
 class queued_connections final
@@ -36,11 +39,14 @@ class queued_connections final
 
   // Variables
   const std::shared_ptr<gate> gate_{std::make_shared<gate>()};
+  const std::unique_ptr<execution::scope> scope_;
   connection_store connections_;
-  execution::scope scope_;
 
 public: // Structors
-  queued_connections() = default;
+  ///
+  /// Queue the slots in a scope of \p scope_factory.
+  ///
+  explicit queued_connections(execution::scope_factory& scope_factory);
   ~queued_connections() noexcept;
 
 public: // Modifiers
@@ -120,7 +126,7 @@ auto queued_connections::queued(S slot) -> F
     const auto lock = std::scoped_lock{gate->mtx};
     if(!gate->closed)
     {
-      scope_.launch(std::move(task));
+      scope_->launch(std::move(task), {});
     }
   };
 }

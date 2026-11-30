@@ -1,6 +1,7 @@
 #include "qml_test_utils/qt_strings.hpp"
 #include "test_utils/settings.hpp"
 #include "test_utils/temp_folder.hpp"
+#include "test_utils/thread_scope_factory.hpp"
 
 #include "arcqml/bridge/BridgeSettings.hpp"
 #include "arcqml/bridge/SettingBinding.hpp"
@@ -40,19 +41,20 @@ template<typename T, typename V>
 
 TEST_CASE("BridgeSettings_is_the_instance_qml_operates_on", "[bridge]")
 {
+  auto scopes = arcstd::test_utils::thread_scope_factory{};
   const auto folder =
     arcstd::test_utils::temp_folder{"BridgeSettings_is_the_instance_qml_operates_on"};
   const auto store = std::make_shared<arcstd::setting::setting_store>(folder.path());
   CHECK(BridgeSettings::instance() == nullptr);
   CHECK(BridgeSettings::create(nullptr, nullptr) == nullptr);
   {
-    auto registry = BridgeSettings{store};
+    auto registry = BridgeSettings{store, scopes};
     CHECK(BridgeSettings::instance() == &registry);
     CHECK(BridgeSettings::create(nullptr, nullptr) == &registry);
     CHECK(registry.settingStore() == store);
     {
       // A second one is not the instance
-      const auto second = BridgeSettings{store};
+      const auto second = BridgeSettings{store, scopes};
       CHECK(BridgeSettings::instance() == &registry);
     }
     CHECK(BridgeSettings::instance() == &registry);
@@ -62,10 +64,11 @@ TEST_CASE("BridgeSettings_is_the_instance_qml_operates_on", "[bridge]")
 
 TEST_CASE("BridgeSettings_creates_one_binding_per_path", "[bridge]")
 {
+  auto scopes = arcstd::test_utils::thread_scope_factory{};
   const auto folder =
     arcstd::test_utils::temp_folder{"BridgeSettings_creates_one_binding_per_path"};
   const auto store = std::make_shared<arcstd::setting::setting_store>(folder.path());
-  auto registry = BridgeSettings{store};
+  auto registry = BridgeSettings{store, scopes};
   CHECK_FALSE(registry.contains(QStringLiteral("ui.size")));
 
   auto* const size = registry.binding(QStringLiteral("ui.size"), 3);
@@ -83,10 +86,11 @@ TEST_CASE("BridgeSettings_creates_one_binding_per_path", "[bridge]")
 
 TEST_CASE("BridgeSettings_creates_a_setting_with_a_validator", "[bridge]")
 {
+  auto scopes = arcstd::test_utils::thread_scope_factory{};
   const auto folder =
     arcstd::test_utils::temp_folder{"BridgeSettings_creates_a_setting_with_a_validator"};
   const auto store = std::make_shared<arcstd::setting::setting_store>(folder.path());
-  auto registry = BridgeSettings{store};
+  auto registry = BridgeSettings{store, scopes};
 
   auto* const name = registry.binding(
     QStringLiteral("ui.name"), QStringLiteral("a"), QVariantList{QStringLiteral("a"), "b"}

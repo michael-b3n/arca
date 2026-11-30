@@ -1,6 +1,7 @@
 #include "qml_test_utils/events.hpp"
 #include "qml_test_utils/qt_strings.hpp"
 #include "test_utils/temp_folder.hpp"
+#include "test_utils/thread_scope_factory.hpp"
 
 #include "arcqml/model/SettingsListModel.hpp"
 
@@ -62,6 +63,7 @@ enum class mode
 
 TEST_CASE("SettingsListModel_lists_the_settings_but_the_internal_ones", "[model]")
 {
+  auto scopes = arcstd::test_utils::thread_scope_factory{};
   const auto folder =
     arcstd::test_utils::temp_folder{"SettingsListModel_lists_the_settings_but_the_internal_ones"};
   const auto store = std::make_shared<arcstd::setting::setting_store>(folder.path());
@@ -74,7 +76,7 @@ TEST_CASE("SettingsListModel_lists_the_settings_but_the_internal_ones", "[model]
   std::ignore = store->create_setting("ui.pauses", std::vector<std::chrono::seconds>{});
   std::ignore = store->create_setting("ui.flag", true);
   std::ignore = store->create_setting("ui.folder", std::filesystem::path{"a"});
-  const auto model = SettingsListModel{store};
+  const auto model = SettingsListModel{store, scopes};
 
   REQUIRE(
     paths(model) ==
@@ -138,6 +140,7 @@ TEST_CASE("SettingsListModel_lists_the_settings_but_the_internal_ones", "[model]
 
 TEST_CASE("SettingsListModel_writes_the_value_of_a_setting", "[model]")
 {
+  auto scopes = arcstd::test_utils::thread_scope_factory{};
   const auto folder =
     arcstd::test_utils::temp_folder{"SettingsListModel_writes_the_value_of_a_setting"};
   const auto store = std::make_shared<arcstd::setting::setting_store>(folder.path());
@@ -145,7 +148,7 @@ TEST_CASE("SettingsListModel_writes_the_value_of_a_setting", "[model]")
     std::make_shared<arcstd::setting::setting_validator_range<std::int32_t>>(0, 10);
   const auto size = store->create_setting("ui.size", std::int32_t{3}, range);
   const auto uiMode = store->create_setting("ui.mode", mode::light);
-  auto model = SettingsListModel{store};
+  auto model = SettingsListModel{store, scopes};
   auto changed = QList<int>{};
   QObject::connect(
     &model,
@@ -176,11 +179,12 @@ TEST_CASE("SettingsListModel_writes_the_value_of_a_setting", "[model]")
 
 TEST_CASE("SettingsListModel_follows_the_setting_store", "[model]")
 {
+  auto scopes = arcstd::test_utils::thread_scope_factory{};
   const auto folder =
     arcstd::test_utils::temp_folder{"SettingsListModel_follows_the_setting_store"};
   const auto store = std::make_shared<arcstd::setting::setting_store>(folder.path());
   const auto size = store->create_setting("ui.size", std::int32_t{3});
-  auto model = SettingsListModel{store};
+  auto model = SettingsListModel{store, scopes};
   auto changedValue = 0;
   QObject::connect(
     &model,

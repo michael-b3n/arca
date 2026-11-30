@@ -13,10 +13,12 @@ set(ARCSTD_TARGETS "")
 set(ARCSTD_PRIVATE_LIBRARIES "")
 
 #
-# Define the static library arcstd_<name> of the folders AREAS, linking the arcstd libraries DEPENDS
-# names and the PUBLIC_LIBRARIES. The detail folder of an area holds its private headers, they are
-# not installed. PRIVATE_LIBRARIES are what only the sources and the private headers need: they are
-# passed on to the link of the users, header only ones stay out of the installed package.
+# Define the library arcstd_<name> of the folders AREAS, linking the arcstd libraries DEPENDS names
+# and the PUBLIC_LIBRARIES. It is a DLL with BUILD_SHARED_LIBS, which exports all its symbols. The
+# detail folder of an area holds its private headers, they are not installed: what they declare is
+# internal. PRIVATE_LIBRARIES are what only the sources and the private headers need: a static
+# library passes them on to the link of the users, header only ones stay out of the installed
+# package.
 #
 function(add_arcstd_library name)
   cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "AREAS;DEPENDS;PUBLIC_LIBRARIES;PRIVATE_LIBRARIES")
@@ -33,25 +35,37 @@ function(add_arcstd_library name)
   endforeach()
   list(TRANSFORM arg_DEPENDS PREPEND arcstd_ OUTPUT_VARIABLE depends)
 
+  foreach(header IN LISTS headers)
+    file(STRINGS ${header} private_includes REGEX "#include .arcstd/[a-z_]+/detail/")
+    if(private_includes)
+      message(FATAL_ERROR "the public header ${header} includes a private one: ${private_includes}")
+    endif()
+  endforeach()
+
   set(target arcstd_${name})
-  add_library(${target} STATIC)
+  add_library(${target})
   add_library(arca::${name} ALIAS ${target})
   target_sources(${target}
     PRIVATE ${sources} ${private_headers}
     PUBLIC FILE_SET HEADERS BASE_DIRS ${PROJECT_SOURCE_DIR} FILES ${headers}
   )
   target_compile_features(${target} PUBLIC cxx_std_26)
-  target_compile_definitions(${target}
-    PRIVATE ARCSTD_INTERNAL $<$<CONFIG:Debug>:ARCSTD_DEBUG>
-    PUBLIC $<$<PLATFORM_ID:Windows>:NOMINMAX>
-  )
+  target_compile_definitions(${target} PUBLIC $<$<PLATFORM_ID:Windows>:NOMINMAX>)
   target_link_libraries(${target}
     PUBLIC ${depends} ${arg_PUBLIC_LIBRARIES}
     PRIVATE ${arg_PRIVATE_LIBRARIES}
   )
-  # The target all_verify_interface_header_sets compiles each public header on its own: none may
-  # include a private one.
-  set_target_properties(${target} PROPERTIES EXPORT_NAME ${name} VERIFY_INTERFACE_HEADER_SETS ON)
+  # The target all_verify_interface_header_sets compiles each public header on its own. A DLL
+  # exports the symbols of its sources, those of the third party libraries it links stay inside.
+  set_target_properties(${target} PROPERTIES
+    EXPORT_NAME ${name}
+    VERIFY_INTERFACE_HEADER_SETS ON
+    WINDOWS_EXPORT_ALL_SYMBOLS ON
+  )
+  # lld has no --exclude-libs, a DLL it links exports the static third party libraries too.
+  if(MINGW AND NOT CMAKE_LINKER_TYPE STREQUAL "LLD")
+    target_link_options(${target} PRIVATE LINKER:--exclude-libs,ALL)
+  endif()
 
   set(ARCSTD_TARGETS ${ARCSTD_TARGETS} ${target} PARENT_SCOPE)
   set(ARCSTD_PRIVATE_LIBRARIES ${ARCSTD_PRIVATE_LIBRARIES} ${arg_PRIVATE_LIBRARIES} PARENT_SCOPE)
@@ -62,7 +76,7 @@ add_arcstd_library(core
   AREAS util meta math signal execution system
   PUBLIC_LIBRARIES Boost::headers magic_enum::magic_enum stdc++exp
   PRIVATE_LIBRARIES
-    Boost::filesystem arca_external::spdlog $<BUILD_INTERFACE:beman::execution>
+    Boost::filesystem arca_external::spdlog
     $<$<PLATFORM_ID:Windows>:mswsock>
 )
 
@@ -113,7 +127,10 @@ target_link_libraries(arcstd INTERFACE ${ARCSTD_TARGETS})
 #
 if(ARCA_INSTALL)
   set(ARCA_PACKAGE_DIR ${CMAKE_INSTALL_LIBDIR}/cmake/arca)
-  install(TARGETS ${ARCSTD_TARGETS} arcstd magic_enum EXPORT arca_targets FILE_SET HEADERS)
+  install(TARGETS ${ARCSTD_TARGETS} arcstd magic_enum
+    EXPORT arca_targets
+    FILE_SET HEADERS
+  )
   install(EXPORT arca_targets
     NAMESPACE arca::
     FILE arca-targets.cmake
@@ -128,9 +145,8 @@ if(ARCA_INSTALL)
   )
 endif()
 
-# arcstd for the tests of its internals, with the private headers and what they need
+# arcstd for the tests of its internals, with the private headers and what they need.
 if(ARCA_BUILD_TESTS)
   add_library(arcstd_internals INTERFACE)
-  target_compile_definitions(arcstd_internals INTERFACE ARCSTD_INTERNAL)
   target_link_libraries(arcstd_internals INTERFACE ${ARCSTD_TARGETS} ${ARCSTD_PRIVATE_LIBRARIES})
 endif()

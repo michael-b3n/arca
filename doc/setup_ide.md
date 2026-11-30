@@ -21,7 +21,7 @@
 
 ## Build
 
-`CMakePresets.json` holds a preset per compiler and build type: `clang-debug`, `clang-release`, `gcc-debug` and `gcc-release`, and `gcc-release-static`, which links the tests fully static, and `gcc-coverage`, which measures the coverage of the tests. All build into `build` and install into `install/<preset>`. CI uses `gcc-release`, `gcc-release-static` and `gcc-coverage`.
+`CMakePresets.json` holds a preset per compiler and build type: `clang-debug`, `clang-release`, `gcc-debug` and `gcc-release`, as well as `gcc-release-shared`, which builds arcstd as DLLs, `gcc-release-static`, which links the tests fully static, and `gcc-coverage`, which measures the coverage of the tests. All build into `build`, with the executables and DLLs in `build/bin`, and install into `install/<preset>`. CI uses `gcc-release`, `gcc-release-shared`, `gcc-release-static` and `gcc-coverage`.
 
 The presets expect the compilers and Ninja on the PATH, as in the `MSYS2 UCRT64` shell. In the root directory:
 

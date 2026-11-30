@@ -47,7 +47,8 @@ protected: // Variables
 ///
 /// \return the report of \p error, as exception_report() tells the exception being handled
 ///
-[[nodiscard]] auto exception_report(const std::exception_ptr& error) noexcept -> std::string;
+[[nodiscard]] auto exception_report(const std::exception_ptr& error) noexcept
+  -> std::string;
 
 } // namespace arcstd::util
 

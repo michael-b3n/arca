@@ -1,6 +1,7 @@
 #pragma once
 
 #include <arcstd/execution/scope.hpp>
+#include <arcstd/execution/scope_factory.hpp>
 #include <arcstd/signal/queued_connections.hpp>
 #include <arcstd/util/non_owning_ptr.hpp>
 
@@ -40,11 +41,15 @@ class BridgeScript final : public QObject
   bool loading_{false};
   QVariantList scripts_;
   arcstd::signal::queued_connections connections_;
-  arcstd::execution::scope scope_;
+  const std::unique_ptr<arcstd::execution::scope> scope_;
 
 public: // Structors
+  ///
+  /// Follow \p luaEngine, loading the scripts on a scope of \p scopeFactory.
+  ///
   explicit BridgeScript(
     std::shared_ptr<arcstd::lua::lua_engine> luaEngine,
+    arcstd::execution::scope_factory& scopeFactory,
     arcstd::util::non_owning_ptr<QObject> parent = nullptr
   );
   ~BridgeScript() noexcept override;

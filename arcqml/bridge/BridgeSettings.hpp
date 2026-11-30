@@ -2,6 +2,7 @@
 
 #include "arcqml/bridge/SettingBinding.hpp"
 
+#include <arcstd/execution/scope_factory.hpp>
 #include <arcstd/util/non_owning_ptr.hpp>
 
 #include <QObject>
@@ -36,6 +37,7 @@ class BridgeSettings final : public QObject
 
   // Variables
   const std::shared_ptr<arcstd::setting::setting_store> settingStore_;
+  const arcstd::util::non_owning_ptr<arcstd::execution::scope_factory> scopeFactory_;
   std::map<QString, std::unique_ptr<SettingBinding>> bindings_;
 
 public: // Static interface
@@ -52,8 +54,13 @@ public: // Static interface
   static BridgeSettings* create(QQmlEngine* qmlEngine, QJSEngine* jsEngine);
 
 public: // Structors
+  ///
+  /// Create the setting bindings on \p settingStore, their changes arrive on a scope of
+  /// \p scopeFactory.
+  ///
   explicit BridgeSettings(
     std::shared_ptr<arcstd::setting::setting_store> settingStore,
+    arcstd::execution::scope_factory& scopeFactory,
     arcstd::util::non_owning_ptr<QObject> parent = nullptr
   );
   ~BridgeSettings() noexcept override;

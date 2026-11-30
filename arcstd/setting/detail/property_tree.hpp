@@ -1,9 +1,5 @@
 #pragma once
 
-#ifndef ARCSTD_INTERNAL
-  #error "private header of arcstd"
-#endif
-
 #include "arcstd/setting/detail/property_parser.hpp"
 
 #include <filesystem>

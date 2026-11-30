@@ -24,10 +24,13 @@ namespace arcqml
 ///
 BridgeScript::BridgeScript(
   std::shared_ptr<arcstd::lua::lua_engine> luaEngine,
+  arcstd::execution::scope_factory& scopeFactory,
   const arcstd::util::non_owning_ptr<QObject> parent
 )
   : QObject{parent}
   , luaEngine_{std::move(luaEngine)}
+  , connections_{scopeFactory}
+  , scope_{scopeFactory.make_scope()}
 {
   luaEngine_->connect_queued(
     &arcstd::lua::lua_engine_signals::scripts_loaded,
@@ -80,7 +83,7 @@ void BridgeScript::importFiles(const QList<QUrl>& files)
 void BridgeScript::disconnect()
 {
   connections_.disconnect();
-  scope_.stop();
+  scope_->stop();
 }
 
 ///
@@ -114,7 +117,7 @@ void BridgeScript::load(std::vector<std::filesystem::path> files)
       Qt::QueuedConnection
     );
   };
-  scope_.launch(std::move(importAndLoad), std::move(failed));
+  scope_->launch(std::move(importAndLoad), std::move(failed));
 }
 
 ///

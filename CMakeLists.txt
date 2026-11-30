@@ -31,6 +31,9 @@ if(PROJECT_IS_TOP_LEVEL)
   # Source paths in __FILE__ and std::source_location stay relative.
   add_compile_options(-fmacro-prefix-map=${CMAKE_SOURCE_DIR}/=)
 
+  # The executables lie next to the DLLs of a shared build, so the tests find them.
+  set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/bin)
+
   # GNU ld overflows REL32 relocations linking clang objects against the GCC-built mingw libraries.
   if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
     set(CMAKE_LINKER_TYPE LLD)
@@ -40,6 +43,13 @@ if(PROJECT_IS_TOP_LEVEL)
 endif()
 
 option(ARCA_BUILD_TESTS "Build the tests of arca and arcstd_test_utils" ${PROJECT_IS_TOP_LEVEL})
+
+# The libraries of arcstd are DLLs with BUILD_SHARED_LIBS. A project including arca sets
+# ARCA_SHARED_LIBS to choose for arca alone.
+option(BUILD_SHARED_LIBS "Build the libraries of arcstd as DLLs" OFF)
+if(DEFINED ARCA_SHARED_LIBS)
+  set(BUILD_SHARED_LIBS ${ARCA_SHARED_LIBS})
+endif()
 
 # For an application linked with -static: the third party libraries are taken as static libraries.
 option(ARCA_STATIC_DEPENDENCIES "Link the static libraries of the third party libraries" OFF)
